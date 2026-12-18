@@ -20,7 +20,7 @@ local armarios = mansao:WaitForChild("Armarios")
 local susto = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Susto")
 
 local FICHAS = 7
-local RECOMPENSA_FUGA = 300
+local RECOMPENSA_FUGA = 500 -- a mansão cresceu: 2 andares e 12 monstros
 local RECOMPENSA_FICHA = 40
 local VEL_PATRULHA = 9
 local VEL_CACA = 15
@@ -80,7 +80,7 @@ end
 local function hud()
 	for _, p in terrorPlayers() do
 		local h = holding[p]
-		local txt = string.format("👻 Fichas 67: %d/%d  •  🖐️ %s", coletadas, FICHAS, h and h.nome or "mãos vazias")
+		local txt = string.format("%s  •  👻 Fichas 67: %d/%d  •  🖐️ %s", string.rep("❤️", math.max(0, p:GetAttribute("VidasTerror") or 3)), coletadas, FICHAS, h and h.nome or "mãos vazias")
 		if coletadas >= FICHAS then
 			txt = "🚪 A PORTA ABRIU! FUJA PELA FRENTE!"
 		elseif escondidos[p] then
@@ -290,7 +290,7 @@ local function pegou(player, tipo)
 	if soltarItem then soltarItem(player, nil) end
 	susto:FireClient(player, tipo or "fantasma")
 	task.delay(1.6, function()
-		if player.Parent then sairDaMansao(player, "💀 O 67 TE PEGOU!") end
+		if player.Parent then sairDaMansao(player, (player:GetAttribute("VidasTerror") or 3) <= 0 and "💀 OS MONSTROS TE PEGARAM!" or "💀 O 67 TE PEGOU!") end
 	end)
 	-- tira o jogador da rodada na hora para o fantasma procurar outro
 	player:SetAttribute("Modo", "Pego")
@@ -870,10 +870,11 @@ local function entrar(player)
 	if not rodadaAtiva then novaRodada() end
 	player:SetAttribute("Modo", "Terror")
 	player:SetAttribute("Perseguido", false)
+	player:SetAttribute("VidasTerror", 3)
 	pessoais[player] = 0
 	Util.teleport(player, entrada.CFrame)
 	setFlashlight(player, true)
-	Util.big(player, "🔦 3 jeitos de fugir: 7 Fichas (porta), GARAGEM ou TÚNEL. Ache os itens!", 4.5)
+	Util.big(player, "🔦 Mansão cheia de monstros! Fuja com 7 FICHAS, pela GARAGEM ou pelo TÚNEL", 4.5)
 	hud()
 end
 
@@ -938,6 +939,9 @@ task.spawn(function()
 			end
 		end
 		if rodadaAtiva then
+			for _, p in terrorPlayers() do -- perdeu os 3 corações para os monstros
+				if (p:GetAttribute("VidasTerror") or 3) <= 0 then pegou(p, p:GetAttribute("MonstroTipo")) end
+			end
 			hud()
 			if #terrorPlayers() == 0 then
 				-- ninguém mais na mansão: reseta

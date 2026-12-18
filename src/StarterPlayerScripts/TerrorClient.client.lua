@@ -10,8 +10,8 @@ local player = Players.LocalPlayer
 local camera = workspace.CurrentCamera
 local susto = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Susto")
 
-local CENTRO = Vector3.new(-450, 0, -440)
-local RAIO = 125
+local CENTRO = Vector3.new(-450, 0, -455)
+local RAIO = 135
 
 ---------------------------------------------------------------- clima
 local atm = Lighting:FindFirstChildOfClass("Atmosphere")
@@ -32,6 +32,11 @@ local LABIRINTO = table.clone(TERROR) -- um pouco mais claro, para dar para acha
 LABIRINTO.Ambient = Color3.fromRGB(40, 38, 54)
 LABIRINTO.atmDensity = 0.3
 
+local PRESIDIO = table.clone(LABIRINTO) -- noite de fuga: escuro, mas com cor
+PRESIDIO.Ambient = Color3.fromRGB(62, 64, 80)
+PRESIDIO.ccSat = 0
+PRESIDIO.ccTint = Color3.fromRGB(255, 250, 240)
+
 local function apply(set, time)
 	local info = TweenInfo.new(time or 1.5)
 	TweenService:Create(Lighting, info, { ClockTime = set.ClockTime, Brightness = set.Brightness, Ambient = set.Ambient, OutdoorAmbient = set.OutdoorAmbient }):Play()
@@ -50,6 +55,8 @@ task.spawn(function()
 			local d = (root.Position - CENTRO) * Vector3.new(1, 0, 1)
 			if player:GetAttribute("Modo") == "Labirinto" then
 				now = LABIRINTO
+			elseif player:GetAttribute("Modo") == "Presidio" then
+				now = PRESIDIO
 			elseif math.abs(d.X) < RAIO and math.abs(d.Z) < RAIO then
 				now = TERROR
 			end
@@ -94,7 +101,8 @@ stroke.Transparency = 0.3
 stroke.Parent = vignette
 
 RunService.RenderStepped:Connect(function()
-	local chased = player:GetAttribute("Perseguido") == true and (player:GetAttribute("Modo") == "Terror" or player:GetAttribute("Modo") == "Labirinto")
+	local modo = player:GetAttribute("Modo")
+	local chased = player:GetAttribute("Perseguido") == true and (modo == "Terror" or modo == "Labirinto" or modo == "Presidio")
 	if chased then
 		local beat = (math.sin(os.clock() * 9) + 1) / 2
 		stroke.Thickness = 30 + beat * 40
