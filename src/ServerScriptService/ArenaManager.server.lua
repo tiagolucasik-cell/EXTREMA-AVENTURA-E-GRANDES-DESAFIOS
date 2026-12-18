@@ -408,9 +408,9 @@ local function makeZombie(level: number, cf: CFrame, boss: boolean, seu67: boole
 				data.Seu67Derrotado = (data.Seu67Derrotado or 0) + 1
 			end
 			if robo42 then
-				Util.big(killer, "🤖 ROBÔ 42 DESTRUÍDO! +" .. reward .. " 🪙", 3)
+				Util.big(killer, "🤖 ROBÔ 42 DESTRUÍDO! +" .. reward .. " 💰", 3)
 			elseif boss and not seu67 then
-				Util.big(killer, "👑 CHEFE DERROTADO! +" .. reward .. " 🪙", 3)
+				Util.big(killer, "👑 CHEFE DERROTADO! +" .. reward .. " 💰", 3)
 			end
 		end
 		if seu67 then
@@ -671,7 +671,7 @@ while true do
 			local bonus = Config.Recompensas.ondaPorNivel * wave
 			for _, p in arenaPlayers() do
 				PlayerData.addCoins(p, bonus)
-				Util.big(p, "✅ ONDA " .. wave .. " CONCLUÍDA!  +" .. bonus .. " 🪙", 2.5)
+				Util.big(p, "✅ ONDA " .. wave .. " CONCLUÍDA!  +" .. bonus .. " 💰", 2.5)
 			end
 		end
 		for t = INTERMISSION, 1, -1 do

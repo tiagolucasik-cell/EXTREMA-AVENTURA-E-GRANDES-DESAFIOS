@@ -5,6 +5,8 @@ local Debris = game:GetService("Debris")
 local RunService = game:GetService("RunService")
 local Util = require(script.Parent.Util)
 local PlayerData = require(script.Parent.PlayerData)
+local Personagens = require(script.Parent.PersonagensTerror)
+local susto = game:GetService("ReplicatedStorage"):WaitForChild("Remotes"):WaitForChild("Susto")
 
 local INTERVALO = 240 -- segundos entre eventos
 local PRIMEIRO = 60
@@ -99,7 +101,7 @@ local function doce()
 		pego = true
 		local v = d:GetAttribute("Valor")
 		PlayerData.addCoins(player, v)
-		if v >= 100 then Util.big(player, "🍬 DOCE DOURADO! +" .. v .. " 🪙", 1.5) end
+		if v >= 100 then Util.big(player, "🍬 DOCE DOURADO! +" .. v .. " 💰", 1.5) end
 		d:Destroy()
 	end)
 	d.Parent = pasta
@@ -185,7 +187,7 @@ EVENTOS.Presente = {
 			if not player or ganhou[player] then return end
 			ganhou[player] = true
 			PlayerData.addCoins(player, 200)
-			Util.big(player, "🎁 Você abriu o presente! +200 🪙", 2)
+			Util.big(player, "🎁 Você abriu o presente! +200 💰", 2)
 		end)
 	end,
 	stop = function()
@@ -194,7 +196,188 @@ EVENTOS.Presente = {
 	end,
 }
 
-local ORDEM = { "Chuva", "Dobro", "HoraDourada", "Presente", "LuaDeSangue" }
+---------------------------------------------------------------- eventos de TERROR (no lobby)
+local LIMITE = 52 -- metade da praça do lobby
+local function noLobby()
+	local lista = {}
+	for _, p in Players:GetPlayers() do
+		local _, root = Util.alive(p)
+		if root and p:GetAttribute("Modo") == "Lobby" and math.abs(root.Position.X) < LIMITE + 6 and math.abs(root.Position.Z) < LIMITE + 6 then
+			lista[p] = root
+		end
+	end
+	return lista
+end
+local function pontoLobby(y)
+	return Vector3.new(rng:NextNumber(-LIMITE, LIMITE), y, rng:NextNumber(-LIMITE + 14, LIMITE))
+end
+local function premioTerror(player, valor)
+	valor = math.floor(valor * PlayerData.bonusTerror(player))
+	PlayerData.addCoins(player, valor)
+	return valor
+end
+local function criatura(id, escala, pos)
+	local m = Personagens.build(id, escala)
+	m.PrimaryPart.Anchored = true
+	m:PivotTo(CFrame.new(pos))
+	m.Parent = pasta
+	return m
+end
+-- cada evento de terror tem uma "rodada": quando ela muda, o laço antigo para sozinho
+local rodadaTerror = 0
+local function noiteTerror(on)
+	rodadaTerror += 1
+	workspace:SetAttribute("NoiteTerror", on or nil)
+	return rodadaTerror
+end
+
+EVENTOS.CacaFantasmas = {
+	nome = "👻 CAÇA AOS FANTASMAS",
+	desc = "Fantasminhas invadiram o Lobby! Encoste neles: 30 moedas cada!",
+	dur = 90, terror = true,
+	start = function()
+		local rodada = noiteTerror(true)
+		local lista = {}
+		for i = 1, 10 do
+			lista[i] = { m = criatura("Fantasminha", 1.3, pontoLobby(4)), alvo = pontoLobby(4), vel = rng:NextNumber(9, 15) }
+		end
+		task.spawn(function()
+			while rodada == rodadaTerror do
+				local dt = task.wait(0.05)
+				local alvos = noLobby()
+				for _, g in lista do
+					local pos = g.m:GetPivot().Position
+					local d = (g.alvo - pos) * Vector3.new(1, 0, 1)
+					if d.Magnitude < 2 then
+						g.alvo = pontoLobby(4)
+					else
+						local np = pos + d.Unit * math.min(g.vel * dt, d.Magnitude)
+						np = Vector3.new(np.X, 4 + math.sin(os.clock() * 3 + g.vel) * 0.8, np.Z)
+						g.m:PivotTo(CFrame.lookAt(np, np + d.Unit))
+					end
+					for p, root in alvos do
+						if (root.Position - pos).Magnitude < 5 then
+							Util.big(p, "👻 Pegou um fantasma! +" .. premioTerror(p, 30) .. " 💰", 1)
+							g.m:PivotTo(CFrame.new(pontoLobby(4))) -- foge para outro canto
+							g.alvo = pontoLobby(4)
+							break
+						end
+					end
+				end
+			end
+			for _, g in lista do g.m:Destroy() end
+		end)
+	end,
+	stop = function() noiteTerror(false) end,
+}
+
+EVENTOS.Aboboras = {
+	nome = "🎃 ABÓBORAS MALDITAS",
+	desc = "Pegue as abóboras do Lobby! Cuidado: algumas são uma armadilha...",
+	dur = 90, terror = true,
+	start = function()
+		local rodada = noiteTerror(true)
+		local lista = {}
+		task.spawn(function()
+			local prox = 0
+			while rodada == rodadaTerror do
+				task.wait(0.1)
+				if os.clock() > prox and #lista < 14 then
+					prox = os.clock() + 0.7
+					table.insert(lista, { m = criatura("Abobora", 1.2, pontoLobby(2.6)), fim = os.clock() + 18 })
+				end
+				local alvos = noLobby()
+				for i = #lista, 1, -1 do
+					local a = lista[i]
+					local pos = a.m:GetPivot().Position
+					local pego = os.clock() > a.fim
+					for p, root in alvos do
+						if not pego and (root.Position - pos).Magnitude < 5 then
+							pego = true
+							if rng:NextNumber() < 0.2 then
+								susto:FireClient(p, "Abobora", true)
+								Util.big(p, "🎃 BUUU! Era uma armadilha!", 2)
+							else
+								Util.big(p, "🎃 +" .. premioTerror(p, rng:NextInteger(25, 70)) .. " 💰", 1)
+							end
+						end
+					end
+					if pego then
+						a.m:Destroy()
+						table.remove(lista, i)
+					end
+				end
+			end
+			for _, a in lista do a.m:Destroy() end
+		end)
+	end,
+	stop = function() noiteTerror(false) end,
+}
+
+-- o 67 escapou: fuja dele no lobby até o fim para ganhar o prêmio
+local TEMPO_FUGA = 25 -- segundos mínimos no lobby para valer o prêmio
+local fuga = nil
+EVENTOS.Fuga67 = {
+	nome = "🩸 O 67 ESCAPOU",
+	desc = "A Sombra do 67 está no Lobby! Sobreviva sem ser pego: 250 moedas!",
+	dur = 75, terror = true,
+	start = function()
+		local rodada = noiteTerror(true)
+		local f = { tempo = {}, pego = {} }
+		fuga = f
+		task.spawn(function()
+			local m = criatura("Sombra67", 3, Vector3.new(0, 7, -14))
+			local luz = Instance.new("PointLight")
+			luz.Color = Color3.fromRGB(255, 0, 20)
+			luz.Range = 28
+			luz.Brightness = 3
+			luz.Parent = m.PrimaryPart
+			local comeca = os.clock() + 4
+			while rodada == rodadaTerror do
+				local dt = task.wait(0.05)
+				if os.clock() < comeca then continue end
+				local pos = m:GetPivot().Position
+				local alvo, melhor = nil, math.huge
+				for p, root in noLobby() do
+					f.tempo[p] = (f.tempo[p] or 0) + dt
+					if os.clock() > (f.pego[p] or 0) + 6 then
+						local d = ((root.Position - pos) * Vector3.new(1, 0, 1)).Magnitude
+						if d < melhor then alvo, melhor = p, d end
+					end
+				end
+				if not alvo then continue end
+				local _, root = Util.alive(alvo)
+				if not root then continue end
+				if melhor < 5 then
+					f.pego[alvo] = os.clock()
+					susto:FireClient(alvo, "Sombra67")
+					Util.big(alvo, "🩸 O 67 TE PEGOU! Sem prêmio desta vez.", 2.5)
+					Util.teleport(alvo, Util.LOBBY_CF)
+				else
+					local dir = ((root.Position - pos) * Vector3.new(1, 0, 1)).Unit
+					local np = pos + dir * math.min(13.5 * dt, melhor)
+					np = Vector3.new(np.X, 7 + math.sin(os.clock() * 4) * 0.6, np.Z)
+					m:PivotTo(CFrame.lookAt(np, np + dir))
+				end
+			end
+			m:Destroy()
+		end)
+	end,
+	stop = function()
+		noiteTerror(false)
+		local f = fuga
+		fuga = nil
+		if not f then return end
+		for p, t in f.tempo do
+			if p.Parent and t >= TEMPO_FUGA and not f.pego[p] then
+				local v = premioTerror(p, 250)
+				task.delay(3.1, function() Util.big(p, "🏃 VOCÊ ESCAPOU DO 67! +" .. v .. " 💰", 3) end)
+			end
+		end
+	end,
+}
+
+local ORDEM = { "Chuva", "CacaFantasmas", "Dobro", "Aboboras", "HoraDourada", "Fuga67", "Presente", "LuaDeSangue" }
 
 ---------------------------------------------------------------- controle
 local atual = nil

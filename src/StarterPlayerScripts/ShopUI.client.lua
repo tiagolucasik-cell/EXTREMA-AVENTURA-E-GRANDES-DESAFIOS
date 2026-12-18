@@ -43,7 +43,7 @@ local coinBox = round(new("Frame", {
 	BackgroundColor3 = COR_FUNDO, BackgroundTransparency = 0.15,
 }, gui), 12)
 local coinLabel = new("TextLabel", {
-	Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "🪙 0", TextColor3 = COR_OURO,
+	Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "💰 0", TextColor3 = COR_OURO,
 	Font = Enum.Font.FredokaOne, TextScaled = true,
 }, coinBox)
 new("UIPadding", { PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 6) }, coinLabel)
@@ -76,12 +76,12 @@ new("TextLabel", {
 }, panel)
 local panelCoins = new("TextLabel", {
 	AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -64, 0, 14), Size = UDim2.new(0, 140, 0, 32),
-	BackgroundTransparency = 1, Text = "🪙 0", TextColor3 = COR_OURO, Font = Enum.Font.FredokaOne, TextScaled = true,
+	BackgroundTransparency = 1, Text = "💰 0", TextColor3 = COR_OURO, Font = Enum.Font.FredokaOne, TextScaled = true,
 	TextXAlignment = Enum.TextXAlignment.Right,
 }, panel)
 local closeButton = round(new("TextButton", {
 	AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 12), Size = UDim2.new(0, 40, 0, 40),
-	BackgroundColor3 = Color3.fromRGB(200, 60, 60), Text = "✕", TextColor3 = Color3.new(1, 1, 1),
+	BackgroundColor3 = Color3.fromRGB(200, 60, 60), Text = "X", TextColor3 = Color3.new(1, 1, 1),
 	Font = Enum.Font.GothamBold, TextScaled = true,
 }, panel), 10)
 
@@ -155,7 +155,7 @@ local function ownableCards(categoria, items, ownedField, equipField, statsFn)
 			action = function() currentTab = "Robux"; render() end
 		elseif equipped then
 			text, color = "✔ EQUIPADO", COR_CINZA
-			if categoria == "Rastros" then
+			if categoria == "Rastros" or categoria == "Terror" then
 				text, color = "✔ EQUIPADO (tirar)", COR_CINZA
 				action = function() request("equipar", categoria, "") end
 			end
@@ -164,7 +164,7 @@ local function ownableCards(categoria, items, ownedField, equipField, statsFn)
 			action = function() request("equipar", categoria, item.id) end
 		else
 			local canBuy = data.Moedas >= item.preco
-			text = "🪙 " .. item.preco
+			text = "💰 " .. item.preco
 			color = canBuy and COR_VERDE or Color3.fromRGB(120, 60, 60)
 			action = function() request("comprar", categoria, item.id) end
 		end
@@ -190,7 +190,7 @@ local TABS = {
 			else
 				local price = Config.precoMelhoria(m, lvl)
 				card(i, m.nome, m.desc, "Nível " .. bar .. "  (" .. lvl .. "/" .. m.max .. ")", COR_AZUL,
-					"MELHORAR 🪙 " .. price, data.Moedas >= price and COR_VERDE or Color3.fromRGB(120, 60, 60),
+					"MELHORAR 💰 " .. price, data.Moedas >= price and COR_VERDE or Color3.fromRGB(120, 60, 60),
 					function() request("melhorar", m.id) end)
 			end
 		end
@@ -206,11 +206,18 @@ local TABS = {
 	{ id = "Rastros", nome = "✨ Rastros", fn = function()
 		ownableCards("Rastros", Config.Rastros, "Rastros", "Rastro")
 	end },
+	{ id = "Terror", nome = "👻 Terror", fn = function()
+		ownableCards("Terror", Config.Terror, "Terror", "Personagem", function(t)
+			local s = string.format("+%d%% moedas na Mansão e eventos de terror", t.bonus * 100)
+			if t.furtivo < 1 then s ..= string.format(" • 67 te percebe %d%% mais de perto", math.round((1 - t.furtivo) * 100)) end
+			return s
+		end)
+	end },
 	{ id = "Itens", nome = "🎒 Itens", fn = function()
 		local k = Config.Kit
 		local full = data.Kits >= k.max
 		card(1, k.nome, k.desc, "Você tem: " .. data.Kits .. "/" .. k.max, Color3.fromRGB(220, 40, 40),
-			full and "CHEIO" or ("🪙 " .. k.preco), full and COR_CINZA or (data.Moedas >= k.preco and COR_VERDE or Color3.fromRGB(120, 60, 60)),
+			full and "CHEIO" or ("💰 " .. k.preco), full and COR_CINZA or (data.Moedas >= k.preco and COR_VERDE or Color3.fromRGB(120, 60, 60)),
 			(not full) and function() request("kit") end or nil)
 	end },
 	{ id = "Robux", nome = "💎 Robux", fn = function()
@@ -229,8 +236,9 @@ local TABS = {
 				end or nil)
 		end
 		for _, prod in Config.Robux.Produtos do
+			if prod.giros then continue end -- giros ficam na janela da roleta
 			order += 1
-			local what = prod.moedas and ("+" .. prod.moedas .. " 🪙 moedas") or ("+" .. prod.kits .. " Kits Médicos")
+			local what = prod.moedas and ("+" .. prod.moedas .. " 💰 moedas") or ("+" .. prod.kits .. " Kits Médicos")
 			card(order, (prod.tag and ("⭐ " .. prod.tag .. " • ") or "") .. prod.nome, what, "Entrega na hora", COR_OURO,
 				ROBUX .. " " .. prod.robux, COR_ROBUX,
 				function()
@@ -267,7 +275,7 @@ function render()
 		b.TextColor3 = id == currentTab and Color3.fromRGB(40, 30, 10) or Color3.new(1, 1, 1)
 	end
 	if not data then return end
-	panelCoins.Text = "🪙 " .. data.Moedas
+	panelCoins.Text = "💰 " .. data.Moedas
 	for _, tab in TABS do
 		if tab.id == currentTab then tab.fn() end
 	end
@@ -311,7 +319,7 @@ local function onData()
 	local ok, decoded = pcall(HttpService.JSONDecode, HttpService, raw)
 	if not ok then return end
 	data = decoded
-	coinLabel.Text = "🪙 " .. data.Moedas
+	coinLabel.Text = "💰 " .. data.Moedas
 
 	if lastCoins and data.Moedas > lastCoins then
 		gainLabel.Text = "+" .. (data.Moedas - lastCoins)

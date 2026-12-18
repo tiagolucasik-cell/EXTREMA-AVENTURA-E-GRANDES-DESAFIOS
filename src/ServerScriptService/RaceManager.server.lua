@@ -173,7 +173,7 @@ local function finishLap(player: Player, r)
 		local R = Config.Recompensas
 		local reward = R.corrida + (total < 45 and R.corridaRapida or 0) + (r.newRecord and R.recorde or 0)
 		PlayerData.addCoins(player, reward)
-		Util.big(player, "🏆 CHEGADA! " .. Util.formatTime(total) .. "  +" .. reward .. " 🪙" .. (r.newRecord and "  NOVO RECORDE!" or ""), 4)
+		Util.big(player, "🏆 CHEGADA! " .. Util.formatTime(total) .. "  +" .. reward .. " 💰" .. (r.newRecord and "  NOVO RECORDE!" or ""), 4)
 		player:SetAttribute("Hud", "Tempo total: " .. Util.formatTime(total) .. "  •  Melhor volta: " .. Util.formatTime(r.bestLap))
 		task.delay(4, function()
 			if races[player] == r then endRace(player, true) end

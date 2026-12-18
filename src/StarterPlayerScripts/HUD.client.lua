@@ -44,7 +44,7 @@ big.TextScaled = true
 big.Text = ""
 big.Parent = gui
 
-local LOBBY_TEXT = "Portais: 🧟 ARENA  •  🏠 MINHA CASA  •  🏎️ CORRIDA"
+local LOBBY_TEXT = "Portais: 🧟 ARENA  •  🏠 MINHA CASA  •  🏎️ CORRIDA  •  👻 MANSÃO  •  🌀 LABIRINTO  •  🚀 NAVES"
 
 local function inBairro()
 	local char = player.Character

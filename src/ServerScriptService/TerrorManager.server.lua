@@ -314,7 +314,9 @@ task.spawn(function()
 			local _, r = Util.alive(p)
 			if r then
 				local d = (r.Position - ghostRoot.Position).Magnitude
-				if (d < AUDICAO or podeVer(r)) and d < alvoDist then alvo, alvoDist = p, d end
+				local comp = PlayerData.companheiro(p)
+				local f = comp and comp.furtivo or 1 -- companheiro ajuda a passar despercebido
+				if (d < AUDICAO * f or (d < VISAO * f and podeVer(r))) and d < alvoDist then alvo, alvoDist = p, d end
 			end
 		end
 		if alvo then
@@ -690,7 +692,7 @@ local function montarFuga()
 				estilhacar(pieces, pos - Vector3.new(0, 1, 0))
 				local bonus = rng:NextInteger(10, 30)
 				PlayerData.addCoins(player, bonus)
-				Util.big(player, "📦 Caixa quebrada! +" .. bonus .. " 🪙", 1.5)
+				Util.big(player, "📦 Caixa quebrada! +" .. bonus .. " 💰", 1.5)
 				-- o martelo quebra em silêncio; na mão faz barulho
 				if not usarItem(player, "Martelo") then barulho(pos) end
 			end)
@@ -739,7 +741,7 @@ local function fugiu(player, como, premio)
 	local data = PlayerData.get(player)
 	if data then data.Fugas = (data.Fugas or 0) + 1 end
 	PlayerData.addCoins(player, reward)
-	sairDaMansao(player, "🏃 FUGIU " .. como .. "! +" .. reward .. " 🪙")
+	sairDaMansao(player, "🏃 FUGIU " .. como .. "! +" .. reward .. " 💰")
 end
 garagem:WaitForChild("SaidaGaragem").Touched:Connect(function(hit)
 	local player = Util.fromHit(hit)
@@ -893,7 +895,7 @@ saida.Touched:Connect(function(hit)
 	local data = PlayerData.get(player)
 	if data then data.Fugas = (data.Fugas or 0) + 1 end
 	PlayerData.addCoins(player, reward)
-	sairDaMansao(player, "🏃 VOCÊ FUGIU DA MANSÃO! +" .. reward .. " 🪙")
+	sairDaMansao(player, "🏃 VOCÊ FUGIU DA MANSÃO! +" .. reward .. " 💰")
 end)
 
 -- armários para se esconder

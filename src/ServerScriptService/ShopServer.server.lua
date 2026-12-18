@@ -2,6 +2,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage:WaitForChild("ShopConfig"))
 local PlayerData = require(script.Parent.PlayerData)
+local Companheiros = require(script.Parent.Companheiros)
 
 local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Loja")
 
@@ -11,6 +12,7 @@ local CATEGORIAS = {
 	Karts = { Config.Karts, "Karts", "Kart" },
 	Rastros = { Config.Rastros, "Rastros", "Rastro" },
 	Pinturas = { Config.Pinturas, "Pinturas", "Pintura" },
+	Terror = { Config.Terror, "Terror", "Personagem" },
 }
 
 local lastCall = {}
@@ -32,6 +34,12 @@ local function handle(player: Player, acao, categoria, id)
 			return true, "Rastro removido"
 		end
 
+		if acao == "equipar" and categoria == "Terror" and id == "" then
+			data.Personagem = ""
+			Companheiros.aplicar(player)
+			return true, "Personagem guardado"
+		end
+
 		local item = Config.find(list, id)
 		if not item then return false, "Item não existe" end
 		local owned = data[ownedField][id] == true
@@ -50,6 +58,7 @@ local function handle(player: Player, acao, categoria, id)
 		if not data[ownedField][id] then return false, "Você ainda não tem isso" end
 		data[equipField] = id
 		if categoria == "Rastros" then PlayerData.applyTrail(player) end
+		if categoria == "Terror" then Companheiros.aplicar(player) end
 		return true, (acao == "comprar" and "Comprado: " or "Equipado: ") .. item.nome
 
 	elseif acao == "melhorar" then

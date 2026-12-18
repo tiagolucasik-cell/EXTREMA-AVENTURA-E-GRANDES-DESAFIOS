@@ -410,7 +410,7 @@ function B.build(def, mut)
 	end
 	line("Nome", 0, 0.36, (mut and (mut.nome .. " ") or "") .. def.nome, Color3.new(1, 1, 1))
 	line("Raridade", 0.36, 0.3, cat.icone .. " " .. def.cat .. "  •  " .. def.raridade, rar.cor, Enum.Font.GothamBold)
-	line("Extra", 0.66, 0.34, "🪙 " .. (def.renda * mult) .. "/s", Color3.fromRGB(255, 220, 80), Enum.Font.GothamBold)
+	line("Extra", 0.66, 0.34, "💰 " .. (def.renda * mult) .. "/s", Color3.fromRGB(255, 220, 80), Enum.Font.GothamBold)
 	bb.Parent = body
 
 	model:SetAttribute("Mascote", def.id)

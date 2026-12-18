@@ -58,6 +58,17 @@ C.Rastros = {
 	{ id = "OuroVIP", nome = "Rastro de Ouro", preco = 0, vip = true, cores = { Color3.fromRGB(255, 250, 200), Color3.fromRGB(255, 180, 0) } },
 }
 
+-- ===== LOJA SOMBRIA: personagens de terror que seguem você =====
+-- bonus: moedas extras na Mansão e nos eventos de terror | furtivo: distância em que o 67 te percebe
+C.Terror = {
+	{ id = "Fantasminha", nome = "👻 Fantasminha Tímido", preco = 400, bonus = 0.10, furtivo = 1, cor = Color3.fromRGB(210, 225, 255), desc = "Pequeno, quietinho e meio transparente." },
+	{ id = "Abobora", nome = "🎃 Abóbora Zangada", preco = 1200, bonus = 0.20, furtivo = 1, cor = Color3.fromRGB(240, 120, 20), desc = "Ninguém sabe por que ela está brava." },
+	{ id = "Olho", nome = "👁️ Olho Voador", preco = 3000, bonus = 0.25, furtivo = 0.9, cor = Color3.fromRGB(220, 20, 40), desc = "Vigia a mansão enquanto você procura itens." },
+	{ id = "Bruxinha", nome = "🧙 Bruxinha Maluca", preco = 7000, bonus = 0.35, furtivo = 0.85, cor = Color3.fromRGB(150, 60, 220), desc = "Voa de vassoura e some nas sombras." },
+	{ id = "Formiguinha", nome = "🐜 Formiguinha-Cobra", preco = 15000, bonus = 0.50, furtivo = 0.8, cor = Color3.fromRGB(150, 40, 20), desc = "Filhote do túnel. Tem dentes de gente!" },
+	{ id = "Sombra67", nome = "🖤 Sombra do 67", preco = 40000, bonus = 1, furtivo = 0.65, cor = Color3.fromRGB(255, 0, 40), desc = "O 67 acha que você é parente dele." },
+}
+
 C.Melhorias = {
 	{ id = "Vida", nome = "Vida Máxima", desc = "+20 de vida na arena por nível", max = 5, precoBase = 100 },
 	{ id = "Dano", nome = "Força", desc = "+12% de dano por nível", max = 5, precoBase = 120 },
@@ -77,12 +88,43 @@ C.Robux = {
 		{ id = "Moedas2", nome = "Saco de Moedas", moedas = 2000, robux = 79, productId = 0, tag = "POPULAR" },
 		{ id = "Moedas3", nome = "Baú de Moedas", moedas = 6000, robux = 199, productId = 0, tag = "MELHOR VALOR" },
 		{ id = "Kits5", nome = "Pacote 5 Kits Médicos", kits = 5, robux = 15, productId = 0 },
+		{ id = "Giro1", nome = "1 Giro da Roleta Premium", giros = 1, robux = 25, productId = 0 }, -- vendido só na janela da roleta
 	},
 	Passes = {
 		{ id = "DobroMoedas", nome = "2x Moedas", robux = 199, passId = 0,
 			desc = "Ganhe o DOBRO de moedas em tudo, para sempre!" },
 		{ id = "VIP", nome = "VIP", robux = 299, passId = 0,
 			desc = "Kart Dourado, Espada Dourada, Rastro de Ouro, pintura Ouro e tag VIP." },
+	},
+}
+
+-- ===== ROLETAS ===== (as chances aparecem na tela e precisam somar 100)
+C.Roletas = {
+	Gratis = {
+		nome = "🎡 Grátis", titulo = "🎡 ROLETA GRÁTIS", espera = 4 * 3600, -- um giro a cada 4 horas
+		premios = {
+			{ nome = "50 moedas", moedas = 50, chance = 30 },
+			{ nome = "1000 moedas", moedas = 1000, chance = 4.5 },
+			{ nome = "100 moedas", moedas = 100, chance = 28 },
+			{ nome = "1 Kit Médico", kits = 1, chance = 8 },
+			{ nome = "200 moedas", moedas = 200, chance = 18 },
+			{ nome = "👻 Fantasminha", personagem = "Fantasminha", chance = 1.5 },
+			{ nome = "400 moedas", moedas = 400, chance = 10 },
+		},
+	},
+	Premium = {
+		nome = "💎 Premium", titulo = "💎 ROLETA PREMIUM",
+		premios = {
+			{ nome = "1000 moedas", moedas = 1000, chance = 34 },
+			{ nome = "🧙 Bruxinha Maluca", personagem = "Bruxinha", chance = 0.8 },
+			{ nome = "2000 moedas", moedas = 2000, chance = 26 },
+			{ nome = "20000 moedas", moedas = 20000, chance = 2 },
+			{ nome = "4000 moedas", moedas = 4000, chance = 16 },
+			{ nome = "🎃 Abóbora Zangada", personagem = "Abobora", chance = 3 },
+			{ nome = "5 Kits Médicos", kits = 5, chance = 10 },
+			{ nome = "🖤 Sombra do 67", personagem = "Sombra67", chance = 0.2 },
+			{ nome = "8000 moedas", moedas = 8000, chance = 8 },
+		},
 	},
 }
 
@@ -123,6 +165,13 @@ function C.perfilPadrao()
 		Kart = "Padrao",
 		Pintura = "Original",
 		Rastro = "",
+		Terror = {}, -- personagens de terror comprados
+		Personagem = "",
+		NavesVitorias = 0,
+		RoletaEm = 0, -- horário (os.time) do próximo giro grátis
+		GirosGratis = 0,
+		GirosPremium = 0,
+		Codigos = {}, -- códigos já usados
 		Recibos = {},
 		Mascotes = {}, -- ["slot"] = id do mascote
 		CasaNivel = 1, -- evolução da casa (MascoteConfig.Casas)

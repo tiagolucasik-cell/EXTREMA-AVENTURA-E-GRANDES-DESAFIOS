@@ -137,13 +137,32 @@ M.SLOTS = 8
 M.TRAVA_DURACAO = 60
 M.TRAVA_RECARGA = 60
 
--- EVOLUÇÃO DA CASA: cada nível custa moedas e melhora renda, vagas e tranca
-M.Casas = {
-	{ nome = "Casinha", icone = "🏠", preco = 0, bonus = 1, vagas = 8, trava = 60 },
-	{ nome = "Casa de Tijolo", icone = "🧱", preco = 2500, bonus = 1.15, vagas = 9, trava = 70 },
-	{ nome = "Casa Moderna", icone = "🏡", preco = 12000, bonus = 1.35, vagas = 10, trava = 80 },
-	{ nome = "Mansão", icone = "🏛️", preco = 50000, bonus = 1.6, vagas = 11, trava = 95 },
-	{ nome = "Castelo", icone = "🏰", preco = 200000, bonus = 2, vagas = 12, trava = 120 },
+-- EVOLUÇÃO DA CASA: do nível 1 ao 100. Cada nível aumenta renda e tranca;
+-- nos marcos (10, 25, 50, 75, 100) a casa muda de visual, e até o 75 ganha vagas.
+M.ESTAGIOS = {
+	{ nivel = 1, nome = "Casinha", icone = "🏠", vagas = 8 },
+	{ nivel = 10, nome = "Casa de Tijolo", icone = "🧱", vagas = 9 },
+	{ nivel = 25, nome = "Casa Moderna", icone = "🏡", vagas = 10 },
+	{ nivel = 50, nome = "Mansão", icone = "🏛️", vagas = 11 },
+	{ nivel = 75, nome = "Castelo", icone = "🏰", vagas = 12 },
+	{ nivel = 100, nome = "Palácio Lendário", icone = "👑", vagas = 12 },
 }
+M.CASA_MAX = 100
+M.Casas = {}
+for n = 1, M.CASA_MAX do
+	local est = 1
+	for i, e in M.ESTAGIOS do
+		if n >= e.nivel then est = i end
+	end
+	local e = M.ESTAGIOS[est]
+	local preco = n == 1 and 0 or 100 * 1.1 ^ (n - 1)
+	local passo = preco >= 10000 and 500 or (preco >= 1000 and 50 or 5)
+	M.Casas[n] = {
+		nome = e.nome, icone = e.icone, vagas = e.vagas, estagio = est,
+		preco = math.floor(preco / passo + 0.5) * passo,
+		bonus = 1 + (n - 1) * 0.03, -- nível 100: +297% de renda
+		trava = math.floor(60 + (n - 1) * 0.6),
+	}
+end
 
 return M

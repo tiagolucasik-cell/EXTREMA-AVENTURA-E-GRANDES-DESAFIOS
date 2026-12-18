@@ -4,3 +4,4 @@
 *.lock
 backup/
 recuperacao/
+src/lista.json

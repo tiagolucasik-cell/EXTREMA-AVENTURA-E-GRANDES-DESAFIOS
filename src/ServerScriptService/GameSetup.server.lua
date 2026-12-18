@@ -1,6 +1,7 @@
 -- Estado inicial de cada jogador (o placar e o perfil ficam no módulo PlayerData)
 local Players = game:GetService("Players")
 local PlayerData = require(script.Parent.PlayerData)
+local Companheiros = require(script.Parent.Companheiros)
 
 local function setup(player: Player)
 	player:SetAttribute("Modo", "Lobby")
@@ -13,6 +14,7 @@ local function setup(player: Player)
 		PlayerData.wait(player)
 		task.wait(0.5)
 		PlayerData.applyTrail(player)
+		Companheiros.aplicar(player)
 	end
 	player.CharacterAdded:Connect(onCharacter)
 	if player.Character then task.spawn(onCharacter) end

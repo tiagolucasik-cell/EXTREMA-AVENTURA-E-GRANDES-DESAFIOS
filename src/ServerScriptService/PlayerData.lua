@@ -83,6 +83,16 @@ function PlayerData.setPass(player: Player, id: string)
 	player:SetAttribute("Passe_" .. id, true)
 end
 
+-- bônus do companheiro de terror (Mansão e eventos de terror)
+function PlayerData.companheiro(player: Player)
+	local data = profiles[player]
+	return data and Config.find(Config.Terror, data.Personagem) or nil
+end
+function PlayerData.bonusTerror(player: Player): number
+	local def = PlayerData.companheiro(player)
+	return 1 + (def and def.bonus or 0)
+end
+
 -- raw = true: não aplica bônus (ex.: moedas compradas com Robux)
 function PlayerData.addCoins(player: Player, amount: number, raw: boolean?)
 	local data = profiles[player]
@@ -93,6 +103,10 @@ function PlayerData.addCoins(player: Player, amount: number, raw: boolean?)
 	-- eventos do servidor (EventosManager)
 	if not raw and amount > 0 then
 		amount *= workspace:GetAttribute("MultMoedas") or 1
+		local modo = player:GetAttribute("Modo")
+		if modo == "Terror" or modo == "Labirinto" then
+			amount *= PlayerData.bonusTerror(player)
+		end
 		if workspace:GetAttribute("LuaDeSangue") and player:GetAttribute("Modo") == "Arena" then
 			amount *= 3
 		end

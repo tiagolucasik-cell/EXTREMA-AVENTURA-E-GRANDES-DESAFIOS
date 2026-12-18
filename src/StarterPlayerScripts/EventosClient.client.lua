@@ -54,8 +54,18 @@ local function lua(on)
 		Contrast = on and 0.1 or 0,
 	}):Play()
 end
+-- eventos de terror: noite roxa e escura
+local function noite(on)
+	TweenService:Create(cc, TweenInfo.new(2), {
+		TintColor = on and Color3.fromRGB(165, 140, 230) or Color3.new(1, 1, 1),
+		Brightness = on and -0.12 or 0,
+		Contrast = on and 0.2 or 0,
+	}):Play()
+end
+workspace:GetAttributeChangedSignal("NoiteTerror"):Connect(function() noite(workspace:GetAttribute("NoiteTerror") == true) end)
+if workspace:GetAttribute("NoiteTerror") then noite(true) end
 workspace:GetAttributeChangedSignal("LuaDeSangue"):Connect(function() lua(workspace:GetAttribute("LuaDeSangue") == true) end)
-lua(workspace:GetAttribute("LuaDeSangue") == true)
+if workspace:GetAttribute("LuaDeSangue") then lua(true) end
 
 while true do
 	local nome = workspace:GetAttribute("Evento")

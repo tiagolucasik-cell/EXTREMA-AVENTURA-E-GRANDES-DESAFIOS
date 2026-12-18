@@ -28,6 +28,10 @@ local TERROR = {
 	ccSat = -0.35, ccTint = Color3.fromRGB(200, 215, 255),
 }
 
+local LABIRINTO = table.clone(TERROR) -- um pouco mais claro, para dar para achar o caminho
+LABIRINTO.Ambient = Color3.fromRGB(40, 38, 54)
+LABIRINTO.atmDensity = 0.3
+
 local function apply(set, time)
 	local info = TweenInfo.new(time or 1.5)
 	TweenService:Create(Lighting, info, { ClockTime = set.ClockTime, Brightness = set.Brightness, Ambient = set.Ambient, OutdoorAmbient = set.OutdoorAmbient }):Play()
@@ -35,21 +39,25 @@ local function apply(set, time)
 	if cc then TweenService:Create(cc, info, { Saturation = set.ccSat, TintColor = set.ccTint }):Play() end
 end
 
-local inside = false
+local inside = nil
 task.spawn(function()
 	while true do
 		task.wait(0.4)
 		local char = player.Character
 		local root = char and char:FindFirstChild("HumanoidRootPart")
-		local now = false
+		local now = nil
 		if root then
 			local d = (root.Position - CENTRO) * Vector3.new(1, 0, 1)
-			now = math.abs(d.X) < RAIO and math.abs(d.Z) < RAIO
+			if player:GetAttribute("Modo") == "Labirinto" then
+				now = LABIRINTO
+			elseif math.abs(d.X) < RAIO and math.abs(d.Z) < RAIO then
+				now = TERROR
+			end
 		end
 		-- a história mexe na câmera; só aplica pelo personagem
 		if now ~= inside then
 			inside = now
-			apply(inside and TERROR or normal)
+			apply(inside or normal)
 		end
 	end
 end)
@@ -86,7 +94,7 @@ stroke.Transparency = 0.3
 stroke.Parent = vignette
 
 RunService.RenderStepped:Connect(function()
-	local chased = player:GetAttribute("Perseguido") == true and player:GetAttribute("Modo") == "Terror"
+	local chased = player:GetAttribute("Perseguido") == true and (player:GetAttribute("Modo") == "Terror" or player:GetAttribute("Modo") == "Labirinto")
 	if chased then
 		local beat = (math.sin(os.clock() * 9) + 1) / 2
 		stroke.Thickness = 30 + beat * 40
@@ -166,16 +174,27 @@ flash.BackgroundTransparency = 1
 flash.ZIndex = 20
 flash.Parent = scare
 
-susto.OnClientEvent:Connect(function(tipo)
-	local ant = tipo == "formiga"
-	face.BackgroundColor3 = ant and Color3.fromRGB(70, 15, 10) or Color3.fromRGB(200, 215, 230)
-	mouth.BackgroundColor3 = ant and Color3.fromRGB(230, 110, 130) or Color3.fromRGB(15, 0, 0)
-	num.Text = ant and "🐜" or "67"
+-- cara de cada bicho: { pele, boca, texto }
+local CARAS = {
+	formiga = { Color3.fromRGB(70, 15, 10), Color3.fromRGB(230, 110, 130), "🐜" },
+	Formiguinha = { Color3.fromRGB(70, 15, 10), Color3.fromRGB(230, 110, 130), "🐜" },
+	Olho = { Color3.fromRGB(245, 225, 225), Color3.fromRGB(120, 0, 20), "👁️" },
+	Bruxinha = { Color3.fromRGB(90, 150, 60), Color3.fromRGB(40, 0, 50), "🧙" },
+	Fantasminha = { Color3.fromRGB(225, 235, 255), Color3.fromRGB(10, 10, 25), "👻" },
+	Abobora = { Color3.fromRGB(230, 110, 15), Color3.fromRGB(255, 220, 60), "🎃" },
+	Sombra67 = { Color3.fromRGB(18, 16, 26), Color3.fromRGB(120, 0, 10), "67" },
+}
+local PADRAO = { Color3.fromRGB(200, 215, 230), Color3.fromRGB(15, 0, 0), "67" }
+susto.OnClientEvent:Connect(function(tipo, curto)
+	local cara = CARAS[tipo] or PADRAO
+	face.BackgroundColor3 = cara[1]
+	mouth.BackgroundColor3 = cara[2]
+	num.Text = cara[3]
 	scare.Visible = true
 	face.Size = UDim2.fromScale(0.2, 0.2)
 	TweenService:Create(face, TweenInfo.new(0.12, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = UDim2.fromScale(1.1, 1.1) }):Play()
 	local t0 = os.clock()
-	while os.clock() - t0 < 1.4 do
+	while os.clock() - t0 < (curto and 0.7 or 1.4) do
 		face.Position = UDim2.new(0.5, math.random(-25, 25), 0.5, math.random(-25, 25))
 		face.Rotation = math.random(-6, 6)
 		local s = 0.07 + math.random() * 0.04

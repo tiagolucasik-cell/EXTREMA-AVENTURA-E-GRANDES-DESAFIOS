@@ -46,7 +46,7 @@ local textLabel = new("TextLabel", {
 }, box)
 local closeBtn = round(new("TextButton", {
 	AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 12), Size = UDim2.new(0, 36, 0, 36),
-	BackgroundColor3 = Color3.fromRGB(200, 60, 60), Text = "✕", TextColor3 = Color3.new(1, 1, 1),
+	BackgroundColor3 = Color3.fromRGB(200, 60, 60), Text = "X", TextColor3 = Color3.new(1, 1, 1),
 	Font = Enum.Font.GothamBold, TextScaled = true,
 }, box), 10)
 

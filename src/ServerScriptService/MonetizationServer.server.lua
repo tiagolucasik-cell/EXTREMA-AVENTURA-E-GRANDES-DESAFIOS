@@ -1,5 +1,5 @@
 -- ROBUX: produtos (compráveis várias vezes) e passes (compra única)
--- Sem caixas/ovos aleatórios: tudo é compra direta, o jogador sabe exatamente o que recebe.
+-- Só a Roleta Premium é sorteio: as chances ficam na tela e ela é bloqueada onde a lei proíbe (ExtrasServer).
 local Players = game:GetService("Players")
 local MarketplaceService = game:GetService("MarketplaceService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -45,6 +45,9 @@ MarketplaceService.ProcessReceipt = function(info)
 	end
 	if product.kits then
 		data.Kits += product.kits
+	end
+	if product.giros then
+		data.GirosPremium += product.giros
 	end
 	table.insert(data.Recibos, info.PurchaseId)
 	while #data.Recibos > MAX_RECIBOS do table.remove(data.Recibos, 1) end

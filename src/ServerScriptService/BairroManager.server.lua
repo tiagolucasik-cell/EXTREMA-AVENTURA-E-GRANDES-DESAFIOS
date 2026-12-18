@@ -135,7 +135,7 @@ local function updateHud(player)
 	local count = 0
 	for _ in slotModels[plot] do count += 1 end
 	local combo = hasCombo(plot) and "  •  🍔🍬🥤 COMBO +25%" or "  •  Combo: 1 doce + 1 salgado + 1 bebida"
-	player:SetAttribute("Casa", string.format("%s Nv.%d  •  Lanchinhos %d/%d  •  🪙 %s/s%s", casaDe(plot).icone, nivelDe(plot), count, casaDe(plot).vagas, fmt(incomeOf(plot)), combo))
+	player:SetAttribute("Casa", string.format("%s Nv.%d  •  Lanchinhos %d/%d  •  💰 %s/s%s", casaDe(plot).icone, nivelDe(plot), count, casaDe(plot).vagas, fmt(incomeOf(plot)), combo))
 end
 
 ---------------------------------------------------------------- mascotes na casa
@@ -174,7 +174,7 @@ function placeMascot(plot, slot: number, def)
 	pending[plot][slot] = pending[plot][slot] or 0
 
 	local body = model.PrimaryPart
-	local sell = addPrompt(body, "Vender", "Vender 🪙" .. fmt(def.preco * SELL_RATE), def.nome, 0.8, Enum.KeyCode.F)
+	local sell = addPrompt(body, "Vender", "Vender 💰" .. fmt(def.preco * SELL_RATE), def.nome, 0.8, Enum.KeyCode.F)
 	sell:SetAttribute("Dono", owner and owner.UserId or 0)
 	local steal = addPrompt(body, "Roubar", "😈 Roubar", def.nome .. " (" .. def.raridade .. ")", STEAL_HOLD)
 	steal:SetAttribute("Dono", owner and owner.UserId or 0)
@@ -188,7 +188,7 @@ function placeMascot(plot, slot: number, def)
 		model:Destroy()
 		PlayerData.replicate(player)
 		PlayerData.addCoins(player, def.preco * SELL_RATE, true)
-		Util.big(player, "Vendeu " .. def.nome .. "  +" .. fmt(def.preco * SELL_RATE) .. " 🪙", 2)
+		Util.big(player, "Vendeu " .. def.nome .. "  +" .. fmt(def.preco * SELL_RATE) .. " 💰", 2)
 		updateHud(player)
 	end)
 
@@ -298,7 +298,7 @@ local function setupPlot(plot)
 		total = math.floor(total)
 		if total > 0 then
 			PlayerData.addCoins(player, total)
-			Util.big(player, "🪙 +" .. fmt(total) .. " coletado!", 1.5)
+			Util.big(player, "💰 +" .. fmt(total) .. " coletado!", 1.5)
 		end
 	end)
 
@@ -330,7 +330,8 @@ end
 for _, plot in plotsFolder:GetChildren() do setupPlot(plot) end
 
 ---------------------------------------------------------------- evolução da casa
-local ESTILOS = {
+local ESTILOS = { -- por estágio (M.ESTAGIOS)
+	[6] = { parede = { Color3.fromRGB(255, 205, 70), Enum.Material.Metal }, telhado = { Color3.fromRGB(250, 250, 255), Enum.Material.Marble }, detalhe = Color3.fromRGB(30, 255, 200) },
 	[2] = { parede = { Color3.fromRGB(178, 88, 66), Enum.Material.Brick }, telhado = { Color3.fromRGB(90, 45, 40), Enum.Material.Slate }, detalhe = Color3.fromRGB(240, 230, 215) },
 	[3] = { parede = { Color3.fromRGB(240, 244, 248), Enum.Material.SmoothPlastic }, telhado = { Color3.fromRGB(45, 50, 60), Enum.Material.Metal }, detalhe = Color3.fromRGB(80, 200, 255) },
 	[4] = { parede = { Color3.fromRGB(250, 240, 215), Enum.Material.Marble }, telhado = { Color3.fromRGB(120, 30, 45), Enum.Material.Slate }, detalhe = Color3.fromRGB(255, 200, 60) },
@@ -345,7 +346,12 @@ local VAGAS_EXTRAS = {
 local originais = {} -- [peça] = { cor, material } do nível 1
 local placas = {} -- [plot] = { prompt, texto }
 
-local function aplicarCasa(plot, nivel: number)
+local estagioAtual = {} -- [plot] = estágio já montado
+local function aplicarCasa(plot, nivelCasa: number)
+	local nivel = M.Casas[nivelCasa].estagio
+	local vagas = M.Casas[nivelCasa].vagas
+	if estagioAtual[plot] == nivel then return end
+	estagioAtual[plot] = nivel
 	local estilo = ESTILOS[nivel]
 	for _, p in plot:GetChildren() do
 		local tipo = PECAS[p.Name]
@@ -361,7 +367,7 @@ local function aplicarCasa(plot, nivel: number)
 	if velho then velho:Destroy() end
 	for i in VAGAS_EXTRAS do
 		local ped = plot.Pedestais:FindFirstChild(tostring(i))
-		if ped and i > M.Casas[nivel].vagas then ped:Destroy() end
+		if ped and i > vagas then ped:Destroy() end
 	end
 	if not estilo then return end
 
@@ -387,19 +393,19 @@ local function aplicarCasa(plot, nivel: number)
 	end
 
 	for i, pos in VAGAS_EXTRAS do
-		if i <= M.Casas[nivel].vagas and not plot.Pedestais:FindFirstChild(tostring(i)) then
+		if i <= vagas and not plot.Pedestais:FindFirstChild(tostring(i)) then
 			peca(tostring(i), Vector3.new(4.2, 1.2, 4.2), CFrame.new(pos), Color3.fromRGB(60, 60, 75), Enum.Material.Marble, plot.Pedestais)
 		end
-		if i <= M.Casas[nivel].vagas then
+		if i <= vagas then
 			peca("Aro", Vector3.new(4.4, 0.2, 4.4), CFrame.new(pos + Vector3.new(0, 0.5, 0)), estilo.detalhe, Enum.Material.Neon).CanCollide = false
 		end
 	end
-	-- nível 2+: colunas na entrada
+	-- estágio 2+: colunas na entrada
 	for _, sx in { -1, 1 } do
 		cilindro("Coluna", 12.5, 1.6, Vector3.new(sx * 6.4, 7, -9), estilo.detalhe, Enum.Material.Marble)
 		peca("Capitel", Vector3.new(2.4, 0.8, 2.4), CFrame.new(sx * 6.4, 13.5, -9), estilo.detalhe, Enum.Material.Marble)
 	end
-	-- nível 3+: friso de luz em volta da casa
+	-- estágio 3+: friso de luz em volta da casa
 	if nivel >= 3 then
 		for _, sx in { -1, 1 } do
 			peca("Friso", Vector3.new(0.3, 0.4, 26), CFrame.new(sx * 17.2, 13.6, 6), estilo.detalhe, Enum.Material.Neon).CanCollide = false
@@ -413,7 +419,7 @@ local function aplicarCasa(plot, nivel: number)
 			luz.Parent = lamp
 		end
 	end
-	-- nível 4+: torres nos fundos; nível 5: torres na frente também, com bandeiras
+	-- estágio 4+: torres nos fundos; estágio 5+: torres na frente também, com bandeiras
 	if nivel >= 4 then
 		local cantos = { Vector3.new(-17, 0, 18), Vector3.new(17, 0, 18) }
 		if nivel >= 5 then
@@ -431,7 +437,40 @@ local function aplicarCasa(plot, nivel: number)
 			end
 		end
 	end
+	-- nível 100: coroa gigante girando a luz sobre o telhado
+	if nivel >= 6 then
+		cilindro("Coroa", 2, 9, Vector3.new(0, 25, 6), Color3.fromRGB(255, 200, 50), Enum.Material.Neon)
+		for k = 0, 7 do
+			local a = k * math.pi / 4
+			peca("PontaCoroa", Vector3.new(1.2, 3.4, 1.2), CFrame.new(math.cos(a) * 4, 27.4, 6 + math.sin(a) * 4), Color3.fromRGB(255, 215, 90), Enum.Material.Neon)
+		end
+		local brilho = peca("Brilho", Vector3.one, CFrame.new(0, 28, 6), Color3.new(1, 1, 1))
+		brilho.Transparency = 1
+		brilho.CanCollide = false
+		local luz = Instance.new("PointLight")
+		luz.Range = 50
+		luz.Brightness = 2.5
+		luz.Color = Color3.fromRGB(255, 220, 120)
+		luz.Parent = brilho
+		local pe = Instance.new("ParticleEmitter")
+		pe.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		pe.Rate = 15
+		pe.Lifetime = NumberRange.new(1.5, 2.5)
+		pe.Speed = NumberRange.new(6, 10)
+		pe.SpreadAngle = Vector2.new(180, 180)
+		pe.Size = NumberSequence.new(1, 0)
+		pe.LightEmission = 1
+		pe.Color = ColorSequence.new(Color3.fromRGB(255, 220, 90))
+		pe.Parent = brilho
+	end
 	extra.Parent = plot
+end
+
+local function proximoMarco(nivel: number): string
+	for _, e in M.ESTAGIOS do
+		if e.nivel > nivel then return "Nv. " .. e.nivel .. ": " .. e.icone .. " " .. e.nome end
+	end
+	return ""
 end
 
 local function atualizarPlaca(plot)
@@ -444,10 +483,10 @@ local function atualizarPlaca(plot)
 	if not owner then
 		pl.texto.Text = "🏠 Casa livre"
 	elseif prox then
-		pl.texto.Text = string.format("%s %s  (Nv. %d)\n⬆️ %s %s\n🪙 %s\n+%d%% renda • %d vagas • 🔒 %ds",
-			atual.icone, atual.nome, nivel, prox.icone, prox.nome, fmt(prox.preco), math.round((prox.bonus - 1) * 100), prox.vagas, prox.trava)
-		pl.prompt.ActionText = "Evoluir casa 🪙" .. fmt(prox.preco)
-		pl.prompt.ObjectText = prox.icone .. " " .. prox.nome
+		pl.texto.Text = string.format("%s %s\nNível %d / %d\n⬆️ 💰 %s → +%d%% renda\n%s",
+			atual.icone, atual.nome, nivel, M.CASA_MAX, fmt(prox.preco), math.round((prox.bonus - 1) * 100), proximoMarco(nivel))
+		pl.prompt.ActionText = "Evoluir casa 💰" .. fmt(prox.preco)
+		pl.prompt.ObjectText = prox.icone .. " " .. prox.nome .. " • Nível " .. (nivel + 1)
 	else
 		pl.texto.Text = string.format("%s %s\n⭐ NÍVEL MÁXIMO\n+%d%% renda • %d vagas", atual.icone, atual.nome, math.round((atual.bonus - 1) * 100), atual.vagas)
 	end
@@ -456,7 +495,7 @@ end
 local ultimaEvolucao = {} -- [plot] = os.clock(): evita comprar dois níveis sem querer
 local function evoluirCasa(player: Player, plot)
 	if plotOwner[plot] ~= player then return end
-	if os.clock() - (ultimaEvolucao[plot] or 0) < 2 then return end
+	if os.clock() - (ultimaEvolucao[plot] or 0) < 0.6 then return end
 	local data = PlayerData.get(player)
 	if not data then return end
 	local prox = M.Casas[nivelDe(plot) + 1]
@@ -465,7 +504,7 @@ local function evoluirCasa(player: Player, plot)
 		return
 	end
 	if not PlayerData.spend(player, prox.preco) then
-		Util.big(player, "Faltam 🪙" .. fmt(prox.preco - data.Moedas) .. " para evoluir!", 2)
+		Util.big(player, "Faltam 💰" .. fmt(prox.preco - data.Moedas) .. " para evoluir!", 2)
 		return
 	end
 	ultimaEvolucao[plot] = os.clock()
@@ -474,8 +513,13 @@ local function evoluirCasa(player: Player, plot)
 	aplicarCasa(plot, data.CasaNivel)
 	atualizarPlaca(plot)
 	updateHud(player)
-	Util.big(player, prox.icone .. " SUA CASA VIROU " .. prox.nome:upper() .. "!", 3.5)
-	if data.CasaNivel >= 4 then
+	local mudou = prox.estagio ~= M.Casas[data.CasaNivel - 1].estagio
+	if mudou then
+		Util.big(player, prox.icone .. " SUA CASA VIROU " .. prox.nome:upper() .. "!", 3.5)
+	else
+		Util.big(player, "⬆️ Casa nível " .. data.CasaNivel .. "!  +" .. math.round((prox.bonus - 1) * 100) .. "% de renda", 1.5)
+	end
+	if mudou and prox.estagio >= 4 then
 		for _, p in Players:GetPlayers() do
 			if p ~= player then Util.big(p, prox.icone .. " " .. player.DisplayName .. " agora tem: " .. prox.nome .. "!", 3) end
 		end
@@ -547,6 +591,18 @@ local function assignPlot(player: Player)
 		end
 	end
 	updateHud(player)
+	-- TESTE (só no Studio): atributo DevCasa no jogador pula para um nível (1 a 100)
+	if RunService:IsStudio() then
+		player:GetAttributeChangedSignal("DevCasa"):Connect(function()
+			local n = tonumber(player:GetAttribute("DevCasa"))
+			if not n or playerPlot[player] ~= chosen then return end
+			data.CasaNivel = math.clamp(math.floor(n), 1, M.CASA_MAX)
+			PlayerData.replicate(player)
+			aplicarCasa(chosen, data.CasaNivel)
+			atualizarPlaca(chosen)
+			updateHud(player)
+		end)
+	end
 end
 
 local function releasePlot(player: Player)
@@ -599,7 +655,7 @@ local function spawnOnBelt()
 	model.Parent = beltFolder
 	belt[model] = { def = def, pos = start }
 
-	local prompt = addPrompt(model.PrimaryPart, "Comprar", "Comprar 🪙" .. fmt(def.preco), M.Categorias[def.cat].icone .. " " .. def.nome .. " • " .. def.raridade, 0)
+	local prompt = addPrompt(model.PrimaryPart, "Comprar", "Comprar 💰" .. fmt(def.preco), M.Categorias[def.cat].icone .. " " .. def.nome .. " • " .. def.raridade, 0)
 	prompt.MaxActivationDistance = 12
 	prompt.Triggered:Connect(function(player)
 		if not belt[model] then return end
@@ -612,7 +668,7 @@ local function spawnOnBelt()
 			return
 		end
 		if not PlayerData.spend(player, def.preco) then
-			Util.big(player, "Moedas insuficientes! (🪙" .. fmt(def.preco) .. ")", 1.5)
+			Util.big(player, "Moedas insuficientes! (💰" .. fmt(def.preco) .. ")", 1.5)
 			return
 		end
 		belt[model] = nil
@@ -677,7 +733,7 @@ task.spawn(function()
 					local r = rendaDe(plot, it)
 					pending[plot][slot] = (pending[plot][slot] or 0) + r
 					local info = model.PrimaryPart:FindFirstChild("Info")
-					if info then info.Extra.Text = "🪙 " .. (math.floor(r * 10) / 10) .. "/s  •  " .. fmt(pending[plot][slot]) end
+					if info then info.Extra.Text = "💰 " .. (math.floor(r * 10) / 10) .. "/s  •  " .. fmt(pending[plot][slot]) end
 				end
 			end
 			if not hasCombo(plot) then plot:SetAttribute("ComboAvisado", nil) end
