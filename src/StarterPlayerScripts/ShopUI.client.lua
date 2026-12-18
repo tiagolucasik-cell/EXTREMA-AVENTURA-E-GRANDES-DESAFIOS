@@ -219,6 +219,13 @@ local TABS = {
 		card(1, k.nome, k.desc, "Você tem: " .. data.Kits .. "/" .. k.max, Color3.fromRGB(220, 40, 40),
 			full and "CHEIO" or ("💰 " .. k.preco), full and COR_CINZA or (data.Moedas >= k.preco and COR_VERDE or Color3.fromRGB(120, 60, 60)),
 			(not full) and function() request("kit") end or nil)
+		for i, d in Config.Itens do
+			local n = data.Itens and data.Itens[d.id] or 0
+			local cheio = n >= d.max
+			card(i + 1, d.nome, d.desc, "Você tem: " .. n .. "/" .. d.max .. " • Presídio, Labirinto e Mansão", d.cor,
+				cheio and "CHEIO" or ("💰 " .. d.preco), cheio and COR_CINZA or (data.Moedas >= d.preco and COR_VERDE or Color3.fromRGB(120, 60, 60)),
+				(not cheio) and function() request("item", d.id) end or nil)
+		end
 	end },
 	{ id = "Robux", nome = "💎 Robux", fn = function()
 		local order = 0

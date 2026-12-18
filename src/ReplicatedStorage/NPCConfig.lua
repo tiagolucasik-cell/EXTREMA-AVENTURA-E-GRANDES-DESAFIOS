@@ -95,7 +95,8 @@ N.Lista = {
 		},
 		opcoes = {
 			{ texto = "🎮 Como jogar?", acao = "fala", falas = {
-				"Tem dois modos: o portal VERMELHO leva à Arena de zumbis, o AZUL leva à Corrida de kart. Os dois dão moedas!",
+				"Cada portal é um modo: Arena, Corrida, Naves, Futebol, Obby, Labirinto, Mansão e a Fuga do Presídio. Todos dão moedas!",
+				"O Presídio é o mais difícil de todos. Leve itens da 🛒 LOJA, aba 🎒 Itens: café, poção, radar e fumaça!",
 			} },
 			{ texto = "💰 Como ganho moedas?", acao = "fala", falas = {
 				"Matando zumbis, completando ondas, derrotando chefes, terminando corridas e pegando as moedas da pista!",
@@ -108,7 +109,7 @@ N.Lista = {
 	},
 	Rex = {
 		nome = "Sargento Rex",
-		titulo = "🪖 Treinador",
+		titulo = "🎖️ Treinador",
 		emoji = "💂",
 		cor = Color3.fromRGB(255, 80, 80),
 		pele = Color3.fromRGB(124, 92, 70),

@@ -39,12 +39,17 @@ local function cartoes()
 		tenho[tonumber(k)] = true
 		n += 1
 	end
-	portao.CanCollide = n < 3
-	portao.Transparency = n < 3 and 0.25 or 0.85
-	portao.Color = n < 3 and corPortao or Color3.fromRGB(60, 255, 120)
+	local fechado = n < (presidio:GetAttribute("NumCartoes") or 5)
+	portao.CanCollide = fechado
+	portao.Transparency = fechado and 0.25 or 0.85
+	portao.Color = fechado and corPortao or Color3.fromRGB(60, 255, 120)
 	local rodada = presidio:FindFirstChild("Rodada")
+	local t = workspace:GetServerTimeNow()
 	for _, c in rodada and rodada:GetChildren() or {} do
-		if c.Name == "Cartao" then
+		if c.Name == "Alarme" then -- liga 2,1 s a cada 3,6 s e pisca antes de ligar (igual no PresidioManager)
+			local k = (t + c:GetAttribute("Fase")) % 3.6
+			c.Transparency = k < 2.1 and 0.1 or (k > 3.1 and math.floor(k * 12) % 2 == 0) and 0.6 or 0.95
+		elseif c.Name == "Cartao" then
 			local meu = tenho[c:GetAttribute("Num")] == true
 			c.Transparency = meu and 1 or 0
 			local l = c:FindFirstChildOfClass("PointLight")

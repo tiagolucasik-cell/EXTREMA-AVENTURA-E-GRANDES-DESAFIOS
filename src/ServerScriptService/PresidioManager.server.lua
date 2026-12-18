@@ -1,4 +1,4 @@
--- FUGA DO PRESÍDIO: labirinto com guardas e 3 cartões, depois um obby difícil e a sala dos robôs a laser.
+-- FUGA DO PRESÍDIO: labirinto com guardas, alarmes a laser e 5 cartões, depois um obby difícil e a sala dos robôs a laser.
 -- O portal do obby leva direto para a etapa 2 (sem labirinto), com prêmio menor.
 -- Lasers e plataformas do obby rodam no cliente (PresidioClient); aqui o servidor confere a ordem das etapas e paga.
 local Players = game:GetService("Players")
@@ -7,6 +7,7 @@ local Util = require(script.Parent.Util)
 local PlayerData = require(script.Parent.PlayerData)
 local Bonecos = require(script.Parent.Bonecos)
 local Malha = require(script.Parent.Malha)
+local Itens = require(script.Parent.Itens)
 local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Presidio")
 
 local presidio = workspace:WaitForChild("Presidio")
@@ -15,11 +16,14 @@ local etapas = presidio:WaitForChild("Etapas")
 local lobby = workspace:WaitForChild("Lobby")
 
 local N, CELULA, ALTURA = 11, 14, 12
-local NUM_GUARDAS, NUM_CARTOES = 8, 3
-local VEL_RONDA, VEL_CACAR = 8, 14 -- o jogador corre a 16
-local VISAO, TEMPO_CACA = 4, 4
-local PREMIO, PREMIO_CARTAO, PREMIO_ETAPA = 800, 30, 50
-local BONUS_TEMPO, TEMPO_RAPIDO = 400, 300
+local NUM_GUARDAS, NUM_CARTOES, NUM_ALARMES = 10, 5, 8
+local VEL_RONDA, VEL_CACAR = 10, 14 -- o jogador corre a 16
+local VISAO, TEMPO_CACA = 4, 4.5
+local RADIO, SIRENE = 3, 6 -- até quantas casas os colegas ouvem o guarda e o alarme
+local CICLO, LIGADO = 3.6, 2.1 -- alarme a laser (igual no PresidioClient)
+local PREMIO, PREMIO_CARTAO, PREMIO_ETAPA = 1500, 30, 50
+local BONUS_TEMPO, TEMPO_RAPIDO = 750, 420
+presidio:SetAttribute("NumCartoes", NUM_CARTOES)
 local OBBY_PREMIO, OBBY_BONUS, OBBY_RAPIDO = 600, 300, 180
 local ULTIMA = 7 -- pátio final
 local MIN_ETAPA = 4 -- segundos: ninguém passa uma etapa mais rápido que isso
@@ -29,7 +33,7 @@ local rodada = Instance.new("Folder")
 rodada.Name = "Rodada"
 rodada.Parent = presidio
 local INICIO, SAIDA = (N - 1) * N + 6, 6
-local malha, guardas, cartoes = nil, {}, {}
+local malha, guardas, cartoes, alarmes = nil, {}, {}, {}
 local jogadores = {} -- [player] = { etapa, etapaT, inicio, cartoes, num, invul }
 local ativo, gerado = false, false -- gerado: o labirinto desta rodada existe
 
@@ -52,7 +56,7 @@ end
 
 local function gerar()
 	rodada:ClearAllChildren()
-	guardas, cartoes = {}, {}
+	guardas, cartoes, alarmes = {}, {}, {}
 	malha = Malha.nova(N, CELULA, CENTRO, INICIO, 34)
 	local paredes = Instance.new("Model")
 	paredes.Name = "Paredes"
@@ -80,10 +84,10 @@ local function gerar()
 		if not perto[c] and not proibida(c) then table.insert(livres, c) end
 	end
 	rng:Shuffle(livres)
-	for i = 1, NUM_CARTOES do -- um cartão em cada terço do labirinto
+	for i = 1, NUM_CARTOES do -- um cartão em cada faixa do labirinto
 		for k, c in livres do
 			local x = malha:xz(c)
-			if math.ceil(x / N * 3) == i then
+			if math.ceil(x / N * NUM_CARTOES) == i then
 				table.remove(livres, k)
 				local p = peca("Cartao", Vector3.new(2.2, 1.4, 0.25), CFrame.new(malha:pos(c, 3)), Color3.fromRGB(255, 215, 40), Enum.Material.Neon, rodada, SEM_TOQUE)
 				p:SetAttribute("Num", i)
@@ -93,6 +97,22 @@ local function gerar()
 				cartoes[i] = p.Position
 				break
 			end
+		end
+	end
+	local passagens = {}
+	for c = 1, N * N do
+		for _, v in malha.aberto[c] do
+			if v > c and not perto[c] and not perto[v] and not proibida(c) and not proibida(v) then table.insert(passagens, { c, v }) end
+		end
+	end
+	rng:Shuffle(passagens)
+	for i = 1, math.min(NUM_ALARMES, #passagens) do -- laser atravessado no corredor: liga e desliga
+		local a, b = malha:pos(passagens[i][1], 0), malha:pos(passagens[i][2], 0)
+		local cf, fase = CFrame.lookAt((a + b) / 2, b), rng:NextNumber(0, CICLO)
+		alarmes[i] = { cf = cf, fase = fase }
+		for _, y in { 1.5, 4, 6.5, 9 } do
+			local f = peca("Alarme", Vector3.new(CELULA - 1, 0.25, 0.25), cf * CFrame.new(0, y, 0), Color3.fromRGB(255, 40, 40), Enum.Material.Neon, rodada, SEM_TOQUE)
+			f:SetAttribute("Fase", fase)
 		end
 	end
 	for i = 1, NUM_GUARDAS do
@@ -141,7 +161,7 @@ local function entrar(player, obby)
 	end
 	ativo = true
 	local agora = os.clock()
-	jogadores[player] = { etapa = obby and 2 or 1, etapaT = agora, inicio = agora, cartoes = {}, num = 0, invul = agora + 3, obby = obby }
+	jogadores[player] = { etapa = obby and 2 or 1, etapaT = agora, inicio = agora, cartoes = {}, ordem = {}, pago = {}, num = 0, invul = agora + 3, obby = obby }
 	player:SetAttribute("PresidioCartoes", "")
 	player:SetAttribute("PresidioEtapa", obby and 2 or 1)
 	player:SetAttribute("Modo", "Presidio")
@@ -150,7 +170,7 @@ local function entrar(player, obby)
 		Util.big(player, "🏃 OBBY RADICAL\n5 etapas! Caiu, volta para o último ponto.", 4)
 		return
 	end
-	Util.big(player, "🚔 FUGA DO PRESÍDIO\nAche 3 cartões e fuja dos guardas!", 4)
+	Util.big(player, "🚔 FUGA DO PRESÍDIO\nAche " .. NUM_CARTOES .. " cartões. Se for pego, perde um!", 4)
 end
 
 remote.OnServerEvent:Connect(function(player, acao)
@@ -158,13 +178,23 @@ remote.OnServerEvent:Connect(function(player, acao)
 end)
 
 ---------------------------------------------------------------- guardas
+local function chamar(p, celula, raio, tempo) -- manda os guardas próximos atrás do jogador
+	local dist = malha:distancias(celula, raio)
+	for _, g in guardas do
+		if dist[g.celula] then g.alvo, g.cacaAte = p, math.max(g.cacaAte, os.clock() + tempo) end
+	end
+end
+
 local function andar(g, dt, alvos)
 	local agora = os.clock()
 	for p, a in alvos do -- enxerga em linha reta para a frente, ou escuta bem de perto
 		local d = (a.pos - g.pos) * Vector3.new(1, 0, 1)
 		local frente = d.Magnitude < 0.1 or d.Unit:Dot(g.olhar) > 0.4
 		if (frente and malha:ve(g.celula, a.celula, VISAO)) or (d.Magnitude < 9 and malha:ve(g.celula, a.celula, 1)) then
-			if g.alvo ~= p and agora > g.cacaAte then Util.big(p, "🚨 UM GUARDA TE VIU!", 1.2) end
+			if g.alvo ~= p and agora > g.cacaAte then
+				Util.big(p, "🚨 UM GUARDA TE VIU!", 1.2)
+				chamar(p, g.celula, RADIO, TEMPO_CACA)
+			end
 			g.alvo, g.cacaAte = p, agora + TEMPO_CACA
 		end
 	end
@@ -202,12 +232,39 @@ local function andar(g, dt, alvos)
 	g.m:PivotTo(CFrame.lookAt(g.pos, g.pos + g.olhar))
 end
 
+local function mostrarCartoes(p, j)
+	j.num = #j.ordem
+	p:SetAttribute("PresidioCartoes", table.concat(j.ordem, ","))
+end
+
+local function tocarAlarme(p, j, pos, agora)
+	if agora < (j.alarmeT or 0) then return end
+	for _, a in alarmes do
+		local k = (workspace:GetServerTimeNow() + a.fase) % CICLO
+		if k > 0.2 and k < LIGADO - 0.15 then -- folga para o atraso da internet
+			local l = a.cf:PointToObjectSpace(pos)
+			if math.abs(l.Z) < 1 and math.abs(l.X) < CELULA / 2 then
+				j.alarmeT = agora + 4
+				remote:FireClient(p, "alarme")
+				Util.big(p, "🚨 ALARME! Os guardas sabem onde você está!", 1.8)
+				chamar(p, malha:celulaDe(pos), SIRENE, TEMPO_CACA + 2)
+				return
+			end
+		end
+	end
+end
+
 local function pego(p, j)
 	j.invul = os.clock() + 4
+	local perdido = table.remove(j.ordem) -- perde o último cartão, que volta para o lugar
+	if perdido then
+		j.cartoes[perdido] = nil
+		mostrarCartoes(p, j)
+	end
 	p:SetAttribute("Perseguido", false)
 	remote:FireClient(p, "pego")
 	Util.teleport(p, celaCF())
-	Util.big(p, "🚔 PEGO! De volta para a cela!", 2)
+	Util.big(p, perdido and "🚔 PEGO! Você perdeu um cartão!" or "🚔 PEGO! De volta para a cela!", 2)
 end
 
 ---------------------------------------------------------------- laço principal
@@ -218,11 +275,12 @@ local function progresso(p, j, root, agora)
 		for i, pos in cartoes do
 			if not j.cartoes[i] and (pos - root.Position).Magnitude < 5 then
 				j.cartoes[i] = true
-				j.num += 1
-				PlayerData.addCoins(p, PREMIO_CARTAO)
-				local t = {}
-				for k in j.cartoes do table.insert(t, k) end
-				p:SetAttribute("PresidioCartoes", table.concat(t, ","))
+				table.insert(j.ordem, i)
+				mostrarCartoes(p, j)
+				if not j.pago[i] then -- cada cartão só paga uma vez
+					j.pago[i] = true
+					PlayerData.addCoins(p, PREMIO_CARTAO)
+				end
 				Util.big(p, j.num == NUM_CARTOES and "🔓 PORTÃO ABERTO! Corra para a luz verde!" or ("💳 Cartão " .. j.num .. "/" .. NUM_CARTOES), 2.5)
 			end
 		end
@@ -271,17 +329,24 @@ task.spawn(function()
 			if not root then continue end
 			if j.etapa == 1 and agora > j.invul and root.Position.Z > CENTRO.Z - N * CELULA / 2 then
 				local c = malha:celulaDe(root.Position)
-				if not proibida(c) then alvos[p] = { celula = c, pos = root.Position } end
+				if not proibida(c) and not Itens.invisivel(p) then
+					alvos[p] = { celula = c, pos = root.Position }
+					tocarAlarme(p, j, root.Position, agora)
+				end
 			end
 		end
 		if not tem then
 			ativo, gerado = false, false
 			rodada:ClearAllChildren()
-			guardas, cartoes = {}, {}
+			guardas, cartoes, alarmes = {}, {}, {}
 			continue
 		end
 		local perseguido = {}
 		for _, g in guardas do
+			if Itens.tonto(g.pos) then -- bomba de fumaça
+				g.alvo, g.cacaAte = nil, 0
+				continue
+			end
 			andar(g, dt, alvos)
 			if g.alvo then perseguido[g.alvo] = true end
 			for p, a in alvos do

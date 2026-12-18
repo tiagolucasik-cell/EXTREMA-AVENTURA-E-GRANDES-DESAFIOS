@@ -4,6 +4,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Util = require(script.Parent.Util)
 local PlayerData = require(script.Parent.PlayerData)
+local Itens = require(script.Parent.Itens)
 local Personagens = require(script.Parent.PersonagensTerror)
 local susto = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Susto")
 
@@ -306,7 +307,7 @@ task.spawn(function()
 			local _, root = Util.alive(p)
 			if root and j.vidas > 0 then
 				j.root = root
-				if agora > j.invul then alvos[p] = { player = p, celula = celulaDe(root.Position), pos = root.Position } end
+				if agora > j.invul and not Itens.invisivel(p) then alvos[p] = { player = p, celula = celulaDe(root.Position), pos = root.Position } end
 			else
 				j.root = nil
 			end
@@ -320,6 +321,7 @@ task.spawn(function()
 
 		local perseguido = {}
 		for _, b in bichos do
+			if Itens.tonto(b.pos) then continue end
 			moverBicho(b, dt, alvos)
 			if b.cacando then perseguido[b.cacando] = true end
 			for p, a in alvos do

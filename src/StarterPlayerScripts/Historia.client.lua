@@ -64,6 +64,10 @@ new("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8) }
 local playing = false
 local skipped = false
 skip.Activated:Connect(function() skipped = true end)
+local function noLobby() return (player:GetAttribute("Modo") or "Lobby") == "Lobby" end
+player:GetAttributeChangedSignal("Modo"):Connect(function() -- entrou num modo: a história sai da frente
+	if not noLobby() then skipped = true end
+end)
 
 local function typeText(text: string, duration: number)
 	story.Text = text
@@ -84,7 +88,7 @@ local function waitOrSkip(t: number)
 end
 
 local function play()
-	if playing then return end
+	if playing or not noLobby() then return end
 	playing = true
 	skipped = false
 	gui.Enabled = true

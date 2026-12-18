@@ -29,7 +29,11 @@ C.Karts = {
 	{ id = "Foguete", nome = "Kart Foguete", preco = 1000, estilo = "foguete", vel = 120, acel = 80, curva = 2.7, cor = Color3.fromRGB(150, 60, 255), neon = true,
 		desc = "Brilha no escuro e solta fogo." },
 	{ id = "F1", nome = "Fórmula Z", preco = 2500, estilo = "f1", vel = 135, acel = 90, curva = 3.0, cor = Color3.fromRGB(240, 240, 245),
-		desc = "Carro de Fórmula. O mais rápido da loja." },
+		desc = "Carro de Fórmula. Faz curva como nenhum outro." },
+	{ id = "Policia", nome = "Viatura Turbo", preco = 1800, estilo = "turbo", vel = 126, acel = 92, curva = 2.8, cor = Color3.fromRGB(35, 75, 190),
+		desc = "Recuperada na Fuga do Presídio. Não conte a ninguém!" },
+	{ id = "Vulcao", nome = "Monstro Vulcão", preco = 4500, estilo = "monstro", vel = 138, acel = 100, curva = 2.9, cor = Color3.fromRGB(255, 80, 20), neon = true,
+		desc = "Rodas gigantes, lataria de lava. O topo da loja." },
 	{ id = "Dourado", nome = "Kart Dourado", preco = 0, vip = true, estilo = "vip", vel = 140, acel = 95, curva = 3.1, cor = Color3.fromRGB(255, 200, 50),
 		desc = "Exclusivo VIP. Ouro puro, coroa e chamas." },
 }
@@ -46,6 +50,9 @@ C.Pinturas = {
 	{ id = "Roxo", nome = "Roxo Galáxia", preco = 150, cor = Color3.fromRGB(100, 40, 180) },
 	{ id = "CianoNeon", nome = "Ciano Neon", preco = 300, cor = Color3.fromRGB(0, 230, 255), neon = true },
 	{ id = "RosaNeon", nome = "Rosa Neon", preco = 300, cor = Color3.fromRGB(255, 40, 200), neon = true },
+	{ id = "Presidiario", nome = "Laranja Presidiário", preco = 200, cor = Color3.fromRGB(230, 110, 20) },
+	{ id = "VerdeNeon", nome = "Verde Radioativo", preco = 350, cor = Color3.fromRGB(80, 255, 60), neon = true },
+	{ id = "Cromado", nome = "Cromado", preco = 500, cor = Color3.fromRGB(200, 205, 215) },
 	{ id = "Ouro", nome = "Ouro VIP", preco = 0, vip = true, cor = Color3.fromRGB(255, 200, 50), metal = true },
 }
 
@@ -55,6 +62,8 @@ C.Rastros = {
 	{ id = "Toxico", nome = "Rastro Tóxico", preco = 350, cores = { Color3.fromRGB(180, 255, 80), Color3.fromRGB(40, 120, 20) } },
 	{ id = "ArcoIris", nome = "Rastro Arco-íris", preco = 600, arcoiris = true, cores = { Color3.fromRGB(255, 0, 0), Color3.fromRGB(0, 0, 255) } },
 	{ id = "Galaxia", nome = "Rastro Galáxia", preco = 900, cores = { Color3.fromRGB(255, 120, 255), Color3.fromRGB(40, 0, 120) } },
+	{ id = "Sombrio", nome = "Rastro Sombrio", preco = 1200, cores = { Color3.fromRGB(150, 0, 40), Color3.fromRGB(10, 0, 20) } },
+	{ id = "Sirene", nome = "Rastro Sirene", preco = 1500, cores = { Color3.fromRGB(255, 30, 40), Color3.fromRGB(30, 80, 255) } },
 	{ id = "OuroVIP", nome = "Rastro de Ouro", preco = 0, vip = true, cores = { Color3.fromRGB(255, 250, 200), Color3.fromRGB(255, 180, 0) } },
 }
 
@@ -78,6 +87,14 @@ C.Melhorias = {
 
 C.Kit = { id = "Kit", nome = "Kit Médico", preco = 40, cura = 50, max = 10,
 	desc = "Cura 50 de vida na arena. Leve até 10." }
+
+-- Itens de fuga: usados na barra da tela, no Presídio, no Labirinto e na Mansão (efeitos no módulo Itens)
+C.Itens = {
+	{ id = "Cafe", nome = "☕ Café Turbo", icone = "☕", preco = 60, max = 5, dur = 8, cor = Color3.fromRGB(200, 130, 60), desc = "Corra 35% mais rápido por 8 segundos." },
+	{ id = "Invisivel", nome = "🧪 Poção Invisível", icone = "🧪", preco = 150, max = 3, dur = 8, cor = Color3.fromRGB(120, 200, 255), desc = "Guardas e monstros não te veem por 8 segundos." },
+	{ id = "Radar", nome = "📡 Radar", icone = "📡", preco = 100, max = 5, dur = 12, cor = Color3.fromRGB(90, 255, 130), desc = "Mostra perigos e tesouros através das paredes por 12 s." },
+	{ id = "Fumaca", nome = "💨 Bomba de Fumaça", icone = "💨", preco = 200, max = 3, dur = 6, cor = Color3.fromRGB(200, 205, 220), desc = "Paralisa guardas e monstros perto de você por 6 s." },
+}
 
 -- ===== ROBUX =====
 -- Os IDs são preenchidos depois de publicar o jogo e criar os produtos no Creator Dashboard.
@@ -161,6 +178,7 @@ function C.perfilPadrao()
 		Rastros = {},
 		Melhorias = { Vida = 0, Dano = 0, Motor = 0, Pneus = 0 },
 		Kits = 0,
+		Itens = { Cafe = 1, Invisivel = 1, Radar = 1, Fumaca = 1 }, -- um de cada para experimentar
 		Arma = "Espada",
 		Kart = "Padrao",
 		Pintura = "Original",

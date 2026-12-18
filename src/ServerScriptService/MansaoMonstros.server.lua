@@ -4,6 +4,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Util = require(script.Parent.Util)
 local PlayerData = require(script.Parent.PlayerData)
+local Itens = require(script.Parent.Itens)
 local Personagens = require(script.Parent.PersonagensTerror)
 local susto = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Susto")
 
@@ -121,7 +122,7 @@ task.spawn(function()
 				invul[p] = agora + 8
 			end
 			local _, r = Util.alive(p)
-			if r and not p:GetAttribute("Escondido") and agora > (invul[p] or 0) then alvos[p] = r.Position end
+			if r and not p:GetAttribute("Escondido") and not Itens.invisivel(p) and agora > (invul[p] or 0) then alvos[p] = r.Position end
 		end
 		if not tem then
 			if #monstros > 0 then
@@ -133,6 +134,7 @@ task.spawn(function()
 		if #monstros == 0 then criar() end
 
 		for _, b in monstros do
+			if Itens.tonto(b.pos) then continue end
 			if agora > (b.olharT or 0) then -- procura alguém 5 vezes por segundo
 				b.olharT = agora + 0.2
 				local melhor, d = nil, VISAO

@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Util = require(script.Parent.Util)
 local PlayerData = require(script.Parent.PlayerData)
+local Itens = require(script.Parent.Itens)
 
 local mansao = workspace:WaitForChild("Mansao")
 local portal = workspace:WaitForChild("Lobby"):WaitForChild("PortalTerror")
@@ -307,10 +308,14 @@ task.spawn(function()
 		task.wait(0.35)
 		if not rodadaAtiva or not ghost or not ghostRoot then continue end
 		if os.clock() - inicioRodada < ESPERA_INICIAL then continue end
+		if Itens.tonto(ghostRoot.Position) then -- bomba de fumaça
+			ghostHum.WalkSpeed = 0
+			continue
+		end
 		-- procura alguém visível ou muito perto (barulho)
 		local alvo, alvoDist = nil, math.huge
 		for _, p in terrorPlayers() do
-			if escondidos[p] then continue end
+			if escondidos[p] or Itens.invisivel(p) then continue end
 			local _, r = Util.alive(p)
 			if r then
 				local d = (r.Position - ghostRoot.Position).Magnitude

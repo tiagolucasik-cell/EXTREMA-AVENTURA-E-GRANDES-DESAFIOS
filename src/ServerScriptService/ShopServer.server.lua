@@ -75,6 +75,15 @@ local function handle(player: Player, acao, categoria, id)
 		if not PlayerData.spend(player, Config.Kit.preco) then return false, "Moedas insuficientes!" end
 		data.Kits += 1
 		return true, "+1 Kit Médico (" .. data.Kits .. ")"
+
+	elseif acao == "item" then
+		local def = type(categoria) == "string" and Config.find(Config.Itens, categoria)
+		if not def then return false, "Item não existe" end
+		local n = data.Itens[def.id] or 0
+		if n >= def.max then return false, "Você já tem o máximo deste item" end
+		if not PlayerData.spend(player, def.preco) then return false, "Moedas insuficientes!" end
+		data.Itens[def.id] = n + 1
+		return true, "+1 " .. def.nome .. " (" .. (n + 1) .. "/" .. def.max .. ")"
 	end
 
 	return false, "Pedido inválido"

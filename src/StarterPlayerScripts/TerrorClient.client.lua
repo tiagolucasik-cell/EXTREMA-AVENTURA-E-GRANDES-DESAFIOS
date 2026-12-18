@@ -33,7 +33,8 @@ LABIRINTO.Ambient = Color3.fromRGB(40, 38, 54)
 LABIRINTO.atmDensity = 0.3
 
 local PRESIDIO = table.clone(LABIRINTO) -- noite de fuga: escuro, mas com cor
-PRESIDIO.Ambient = Color3.fromRGB(62, 64, 80)
+PRESIDIO.Ambient, PRESIDIO.Brightness = Color3.fromRGB(105, 108, 130), 1
+PRESIDIO.atmDensity, PRESIDIO.atmHaze = 0.12, 0.5
 PRESIDIO.ccSat = 0
 PRESIDIO.ccTint = Color3.fromRGB(255, 250, 240)
 

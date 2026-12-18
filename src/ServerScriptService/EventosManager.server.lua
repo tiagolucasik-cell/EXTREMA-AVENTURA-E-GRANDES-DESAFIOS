@@ -17,7 +17,9 @@ pasta.Name = "EventoObjetos"
 pasta.Parent = workspace
 
 local function avisar(texto, dur)
-	for _, p in Players:GetPlayers() do Util.big(p, texto, dur or 4) end
+	for _, p in Players:GetPlayers() do -- quem está jogando só vê a faixa, sem texto no meio da tela
+		if p:GetAttribute("Modo") == "Lobby" then Util.big(p, texto, dur or 4) end
+	end
 end
 
 ---------------------------------------------------------------- eventos
