@@ -61,7 +61,7 @@ for acao, teclas in { Chute = { "F", "MouseLeftButton", "ButtonX" }, Passe = { "
 end
 ctx.Parent = RS.Inputs
 
--- portais nas laterais do lobby, virados para o centro
+-- futebol e presídio nas laterais, virados para o centro; obby na fileira da frente
 local function portal(nome, texto, cor, pos, giro)
 	local base = lobby.PortalTerror.Position
 	for _, suf in { "", "_Moldura", "_Placa" } do
@@ -71,14 +71,15 @@ local function portal(nome, texto, cor, pos, giro)
 		p.CFrame = C(pos) * CFrame.Angles(0, giro, 0) * (C(base):Inverse() * p.CFrame)
 		if suf == "" then p.Color = cor end
 		for _, d in p:GetDescendants() do
-			if d:IsA("TextLabel") then d.Text, d.TextColor3 = texto, cor end
+			if d:IsA("TextLabel") then d.Text, d.TextColor3, d.Font = texto, cor, Enum.Font.FredokaOne end
 			if d:IsA("PointLight") then d.Color = cor end
 			if d:IsA("ParticleEmitter") then d.Color = ColorSequence.new(cor) end
 		end
 		p.Parent = lobby
 	end
 end
-portal("PortalFutebol", "⚽ FUTEBOL", rgb(70, 220, 90), V(-53, 7, 30), math.pi / 2)
+portal("PortalFutebol", "⚽ FUTEBOL", rgb(70, 220, 90), V(-53, 7, -22), math.pi / 2)
+portal("PortalObby", "🏃 OBBY", rgb(255, 70, 170), V(-15, 7, -50), 0)
 portal("PortalPresidio", "🚔 FUGA DO PRESÍDIO", rgb(255, 140, 30), V(53, 7, 30), -math.pi / 2)
 
 ---------------------------------------------------------------- campo de futebol

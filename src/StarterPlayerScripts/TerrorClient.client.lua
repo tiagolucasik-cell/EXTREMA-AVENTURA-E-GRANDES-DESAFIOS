@@ -37,6 +37,12 @@ PRESIDIO.Ambient = Color3.fromRGB(62, 64, 80)
 PRESIDIO.ccSat = 0
 PRESIDIO.ccTint = Color3.fromRGB(255, 250, 240)
 
+local OBBY = table.clone(PRESIDIO) -- etapas de pulo: amanhecer claro, para enxergar onde pisar
+OBBY.ClockTime, OBBY.Brightness = 6.6, 2
+OBBY.Ambient, OBBY.OutdoorAmbient = Color3.fromRGB(125, 120, 135), Color3.fromRGB(150, 140, 150)
+OBBY.atmDensity, OBBY.atmHaze = 0.25, 1
+OBBY.atmColor, OBBY.atmDecay = Color3.fromRGB(220, 190, 190), Color3.fromRGB(150, 110, 120)
+
 local function apply(set, time)
 	local info = TweenInfo.new(time or 1.5)
 	TweenService:Create(Lighting, info, { ClockTime = set.ClockTime, Brightness = set.Brightness, Ambient = set.Ambient, OutdoorAmbient = set.OutdoorAmbient }):Play()
@@ -56,7 +62,7 @@ task.spawn(function()
 			if player:GetAttribute("Modo") == "Labirinto" then
 				now = LABIRINTO
 			elseif player:GetAttribute("Modo") == "Presidio" then
-				now = PRESIDIO
+				now = (player:GetAttribute("PresidioEtapa") or 1) >= 2 and OBBY or PRESIDIO
 			elseif math.abs(d.X) < RAIO and math.abs(d.Z) < RAIO then
 				now = TERROR
 			end

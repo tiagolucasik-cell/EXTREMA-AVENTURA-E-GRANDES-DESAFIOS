@@ -1,4 +1,5 @@
 -- FUGA DO PRESÍDIO: labirinto com guardas e 3 cartões, depois um obby difícil e a sala dos robôs a laser.
+-- O portal do obby leva direto para a etapa 2 (sem labirinto), com prêmio menor.
 -- Lasers e plataformas do obby rodam no cliente (PresidioClient); aqui o servidor confere a ordem das etapas e paga.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -11,7 +12,7 @@ local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Presidio"
 local presidio = workspace:WaitForChild("Presidio")
 local CENTRO = presidio:WaitForChild("Centro").Position
 local etapas = presidio:WaitForChild("Etapas")
-local portal = workspace:WaitForChild("Lobby"):WaitForChild("PortalPresidio")
+local lobby = workspace:WaitForChild("Lobby")
 
 local N, CELULA, ALTURA = 11, 14, 12
 local NUM_GUARDAS, NUM_CARTOES = 8, 3
@@ -19,6 +20,7 @@ local VEL_RONDA, VEL_CACAR = 8, 14 -- o jogador corre a 16
 local VISAO, TEMPO_CACA = 4, 4
 local PREMIO, PREMIO_CARTAO, PREMIO_ETAPA = 800, 30, 50
 local BONUS_TEMPO, TEMPO_RAPIDO = 400, 300
+local OBBY_PREMIO, OBBY_BONUS, OBBY_RAPIDO = 400, 200, 180
 local ULTIMA = 7 -- pátio final
 local MIN_ETAPA = 4 -- segundos: ninguém passa uma etapa mais rápido que isso
 
@@ -29,7 +31,7 @@ rodada.Parent = presidio
 local INICIO, SAIDA = (N - 1) * N + 6, 6
 local malha, guardas, cartoes = nil, {}, {}
 local jogadores = {} -- [player] = { etapa, etapaT, inicio, cartoes, num, invul }
-local ativo = false
+local ativo, gerado = false, false -- gerado: o labirinto desta rodada existe
 
 ---------------------------------------------------------------- gerar
 local function peca(nome, size, cf, cor, mat, pai, extra)
@@ -126,18 +128,28 @@ local function sair(player, msg)
 	if msg then Util.big(player, msg, 4) end
 end
 
-local function entrar(player)
+local function padCF(n)
+	local p = etapas[tostring(n)].Position + Vector3.new(0, 5, 0)
+	return CFrame.lookAt(p, p - Vector3.zAxis)
+end
+
+local function entrar(player, obby)
 	if not PlayerData.get(player) then return end
-	if not ativo then
+	if not obby and not gerado then
 		gerar()
-		ativo = true
+		gerado = true
 	end
+	ativo = true
 	local agora = os.clock()
-	jogadores[player] = { etapa = 1, etapaT = agora, inicio = agora, cartoes = {}, num = 0, invul = agora + 3 }
+	jogadores[player] = { etapa = obby and 2 or 1, etapaT = agora, inicio = agora, cartoes = {}, num = 0, invul = agora + 3, obby = obby }
 	player:SetAttribute("PresidioCartoes", "")
-	player:SetAttribute("PresidioEtapa", 1)
+	player:SetAttribute("PresidioEtapa", obby and 2 or 1)
 	player:SetAttribute("Modo", "Presidio")
-	Util.teleport(player, celaCF())
+	Util.teleport(player, obby and padCF(2) or celaCF())
+	if obby then
+		Util.big(player, "🏃 OBBY RADICAL\n5 etapas! Caiu, volta para o último ponto.", 4)
+		return
+	end
 	Util.big(player, "🚔 FUGA DO PRESÍDIO\nAche 3 cartões e fuja dos guardas!", 4)
 end
 
@@ -228,9 +240,14 @@ local function progresso(p, j, root, agora)
 		return
 	end
 	local tempo = agora - j.inicio
-	local rapido = tempo <= TEMPO_RAPIDO
+	local rapido = tempo <= (j.obby and OBBY_RAPIDO or TEMPO_RAPIDO)
 	local data = PlayerData.get(p)
 	local antes = data.Moedas
+	if j.obby then
+		PlayerData.addCoins(p, OBBY_PREMIO + (rapido and OBBY_BONUS or 0))
+		sair(p, "🏆 OBBY COMPLETO em " .. contaTempo(tempo) .. "! +" .. (data.Moedas - antes) .. " 💰" .. (rapido and "\n⚡ Bônus de velocidade!" or ""))
+		return
+	end
 	data.Fugas = (data.Fugas or 0) + 1
 	PlayerData.addCoins(p, PREMIO + (rapido and BONUS_TEMPO or 0))
 	sair(p, "🚁 VOCÊ FUGIU DO PRESÍDIO em " .. contaTempo(tempo) .. "! +" .. (data.Moedas - antes) .. " 💰" .. (rapido and "\n⚡ Bônus de fuga rápida!" or ""))
@@ -258,7 +275,7 @@ task.spawn(function()
 			end
 		end
 		if not tem then
-			ativo = false
+			ativo, gerado = false, false
 			rodada:ClearAllChildren()
 			guardas, cartoes = {}, {}
 			continue
@@ -283,7 +300,7 @@ task.spawn(function()
 			if agora > proxHud and jogadores[p] then
 				local t = contaTempo(agora - j.inicio)
 				p:SetAttribute("Hud", j.etapa == 1 and string.format("🚔 Cartões %d/%d  •  %s  •  %s", j.num, NUM_CARTOES, t, j.num == NUM_CARTOES and "Ache o portão verde!" or "Cuidado com as lanternas")
-					or string.format("🚔 Fuga: etapa %d de %d  •  %s", j.etapa - 1, ULTIMA - 2, t))
+					or string.format("%s: etapa %d de %d  •  %s", j.obby and "🏃 Obby" or "🚔 Fuga", j.etapa - 1, ULTIMA - 2, t))
 			end
 		end
 		if agora > proxHud then proxHud = agora + 0.4 end
@@ -291,14 +308,16 @@ task.spawn(function()
 end)
 
 local debounce = {}
-portal.Touched:Connect(function(hit)
-	local player = Util.fromHit(hit)
-	if not player or debounce[player] or not Util.isReady(player) then return end
-	if player:GetAttribute("Modo") ~= "Lobby" then return end
-	debounce[player] = true
-	entrar(player)
-	task.delay(2, function() debounce[player] = nil end)
-end)
+for nome, obby in { PortalPresidio = false, PortalObby = true } do
+	lobby:WaitForChild(nome).Touched:Connect(function(hit)
+		local player = Util.fromHit(hit)
+		if not player or debounce[player] or not Util.isReady(player) then return end
+		if player:GetAttribute("Modo") ~= "Lobby" then return end
+		debounce[player] = true
+		entrar(player, obby)
+		task.delay(2, function() debounce[player] = nil end)
+	end)
+end
 Players.PlayerRemoving:Connect(function(p)
 	debounce[p] = nil
 	jogadores[p] = nil
