@@ -1,0 +1,135 @@
+-- Catálogo da loja (compartilhado entre servidor e cliente)
+local C = {}
+
+-- vip = true: exige o Passe VIP (Robux)
+C.Armas = {
+	{ id = "Espada", nome = "Espada", preco = 0, dano = 35, alcance = 9, recarga = 0.45, empurrao = 40,
+		desc = "Equilibrada. A arma de todo iniciante." },
+	{ id = "Machado", nome = "Machado de Guerra", preco = 150, dano = 65, alcance = 9, recarga = 0.75, empurrao = 60,
+		desc = "Lento, mas cada golpe dói muito." },
+	{ id = "Katana", nome = "Katana Laser", preco = 400, dano = 42, alcance = 12, recarga = 0.28, empurrao = 30,
+		desc = "Rapidíssima e com longo alcance." },
+	{ id = "Martelo", nome = "Martelo Trovão", preco = 900, dano = 75, alcance = 14, recarga = 0.85, empurrao = 90, area = true,
+		desc = "Acerta TODOS os zumbis ao redor." },
+	{ id = "Foice", nome = "Foice Sombria", preco = 1600, dano = 95, alcance = 13, recarga = 0.6, empurrao = 50, area = true, rouboVida = 4,
+		desc = "Área + cada acerto recupera sua vida." },
+	{ id = "Lanca", nome = "Lança de Gelo", preco = 2400, dano = 70, alcance = 17, recarga = 0.4, empurrao = 20, congela = true,
+		desc = "Alcance enorme e CONGELA os zumbis." },
+	{ id = "EspadaDourada", nome = "Espada Dourada", preco = 0, vip = true, dano = 85, alcance = 13, recarga = 0.32, empurrao = 60, area = true,
+		desc = "Exclusiva VIP. Rápida, forte e em área." },
+}
+
+C.Karts = {
+	{ id = "Padrao", nome = "Kart Clássico", preco = 0, estilo = "classico", vel = 85, acel = 45, curva = 2.2, cor = Color3.fromRGB(255, 200, 40),
+		desc = "O clássico de todo piloto." },
+	{ id = "Turbo", nome = "Kart Turbo", preco = 300, estilo = "turbo", vel = 100, acel = 60, curva = 2.4, cor = Color3.fromRGB(230, 50, 50),
+		desc = "Faixas de corrida e mais potência." },
+	{ id = "Monstro", nome = "Mini Monstro", preco = 650, estilo = "monstro", vel = 95, acel = 75, curva = 2.6, cor = Color3.fromRGB(60, 160, 60),
+		desc = "Rodas gigantes e arrancada brutal." },
+	{ id = "Foguete", nome = "Kart Foguete", preco = 1000, estilo = "foguete", vel = 120, acel = 80, curva = 2.7, cor = Color3.fromRGB(150, 60, 255), neon = true,
+		desc = "Brilha no escuro e solta fogo." },
+	{ id = "F1", nome = "Fórmula Z", preco = 2500, estilo = "f1", vel = 135, acel = 90, curva = 3.0, cor = Color3.fromRGB(240, 240, 245),
+		desc = "Carro de Fórmula. O mais rápido da loja." },
+	{ id = "Dourado", nome = "Kart Dourado", preco = 0, vip = true, estilo = "vip", vel = 140, acel = 95, curva = 3.1, cor = Color3.fromRGB(255, 200, 50),
+		desc = "Exclusivo VIP. Ouro puro, coroa e chamas." },
+}
+
+C.Pinturas = {
+	{ id = "Original", nome = "Cor Original", preco = 0 },
+	{ id = "Vermelho", nome = "Vermelho Fogo", preco = 50, cor = Color3.fromRGB(220, 30, 30) },
+	{ id = "Azul", nome = "Azul Royal", preco = 50, cor = Color3.fromRGB(30, 80, 220) },
+	{ id = "Verde", nome = "Verde Limão", preco = 50, cor = Color3.fromRGB(120, 230, 40) },
+	{ id = "Laranja", nome = "Laranja Turbo", preco = 50, cor = Color3.fromRGB(255, 130, 20) },
+	{ id = "Rosa", nome = "Rosa Chiclete", preco = 80, cor = Color3.fromRGB(255, 110, 180) },
+	{ id = "Preto", nome = "Preto Fosco", preco = 100, cor = Color3.fromRGB(25, 25, 28) },
+	{ id = "Branco", nome = "Branco Pérola", preco = 100, cor = Color3.fromRGB(245, 245, 250) },
+	{ id = "Roxo", nome = "Roxo Galáxia", preco = 150, cor = Color3.fromRGB(100, 40, 180) },
+	{ id = "CianoNeon", nome = "Ciano Neon", preco = 300, cor = Color3.fromRGB(0, 230, 255), neon = true },
+	{ id = "RosaNeon", nome = "Rosa Neon", preco = 300, cor = Color3.fromRGB(255, 40, 200), neon = true },
+	{ id = "Ouro", nome = "Ouro VIP", preco = 0, vip = true, cor = Color3.fromRGB(255, 200, 50), metal = true },
+}
+
+C.Rastros = {
+	{ id = "Fogo", nome = "Rastro de Fogo", preco = 200, cores = { Color3.fromRGB(255, 220, 60), Color3.fromRGB(255, 60, 0) } },
+	{ id = "Gelo", nome = "Rastro de Gelo", preco = 250, cores = { Color3.fromRGB(220, 250, 255), Color3.fromRGB(60, 160, 255) } },
+	{ id = "Toxico", nome = "Rastro Tóxico", preco = 350, cores = { Color3.fromRGB(180, 255, 80), Color3.fromRGB(40, 120, 20) } },
+	{ id = "ArcoIris", nome = "Rastro Arco-íris", preco = 600, arcoiris = true, cores = { Color3.fromRGB(255, 0, 0), Color3.fromRGB(0, 0, 255) } },
+	{ id = "Galaxia", nome = "Rastro Galáxia", preco = 900, cores = { Color3.fromRGB(255, 120, 255), Color3.fromRGB(40, 0, 120) } },
+	{ id = "OuroVIP", nome = "Rastro de Ouro", preco = 0, vip = true, cores = { Color3.fromRGB(255, 250, 200), Color3.fromRGB(255, 180, 0) } },
+}
+
+C.Melhorias = {
+	{ id = "Vida", nome = "Vida Máxima", desc = "+20 de vida na arena por nível", max = 5, precoBase = 100 },
+	{ id = "Dano", nome = "Força", desc = "+12% de dano por nível", max = 5, precoBase = 120 },
+	{ id = "Motor", nome = "Motor", desc = "+6 de velocidade máxima do kart por nível", max = 5, precoBase = 100 },
+	{ id = "Pneus", nome = "Pneus", desc = "Curva e aceleração melhores por nível", max = 5, precoBase = 80 },
+}
+
+C.Kit = { id = "Kit", nome = "Kit Médico", preco = 40, cura = 50, max = 10,
+	desc = "Cura 50 de vida na arena. Leve até 10." }
+
+-- ===== ROBUX =====
+-- Os IDs são preenchidos depois de publicar o jogo e criar os produtos no Creator Dashboard.
+-- Enquanto o ID for 0, o botão mostra "em breve".
+C.Robux = {
+	Produtos = {
+		{ id = "Moedas1", nome = "Punhado de Moedas", moedas = 500, robux = 25, productId = 0 },
+		{ id = "Moedas2", nome = "Saco de Moedas", moedas = 2000, robux = 79, productId = 0, tag = "POPULAR" },
+		{ id = "Moedas3", nome = "Baú de Moedas", moedas = 6000, robux = 199, productId = 0, tag = "MELHOR VALOR" },
+		{ id = "Kits5", nome = "Pacote 5 Kits Médicos", kits = 5, robux = 15, productId = 0 },
+	},
+	Passes = {
+		{ id = "DobroMoedas", nome = "2x Moedas", robux = 199, passId = 0,
+			desc = "Ganhe o DOBRO de moedas em tudo, para sempre!" },
+		{ id = "VIP", nome = "VIP", robux = 299, passId = 0,
+			desc = "Kart Dourado, Espada Dourada, Rastro de Ouro, pintura Ouro e tag VIP." },
+	},
+}
+
+C.Recompensas = {
+	abate = 5,
+	chefe = 60,
+	ondaPorNivel = 10,
+	corrida = 30,
+	corridaRapida = 20, -- terminar em menos de 45s
+	recorde = 25,
+	moedaPista = 3,
+}
+
+function C.precoMelhoria(def, nivelAtual: number): number
+	return def.precoBase * (nivelAtual + 1)
+end
+
+function C.find(list, id)
+	for _, item in list do
+		if item.id == id then return item end
+	end
+	return nil
+end
+
+function C.perfilPadrao()
+	return {
+		Moedas = 0,
+		Abates = 0,
+		MelhorOnda = 0,
+		RecordeVolta = nil,
+		Armas = { Espada = true },
+		Karts = { Padrao = true },
+		Pinturas = { Original = true },
+		Rastros = {},
+		Melhorias = { Vida = 0, Dano = 0, Motor = 0, Pneus = 0 },
+		Kits = 0,
+		Arma = "Espada",
+		Kart = "Padrao",
+		Pintura = "Original",
+		Rastro = "",
+		Recibos = {},
+		Mascotes = {}, -- ["slot"] = id do mascote
+		CasaNivel = 1, -- evolução da casa (MascoteConfig.Casas)
+		HistoriaVista = false,
+		Seu67Derrotado = 0,
+		Fugas = 0,
+	}
+end
+
+return C

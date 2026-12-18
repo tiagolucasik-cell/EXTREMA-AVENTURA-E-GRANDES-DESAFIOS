@@ -1,0 +1,6 @@
+# documentos locais
+.md/
+# temporários do Studio e cópias de segurança
+*.lock
+backup/
+recuperacao/
