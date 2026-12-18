@@ -20,7 +20,7 @@ local VEL_RONDA, VEL_CACAR = 8, 14 -- o jogador corre a 16
 local VISAO, TEMPO_CACA = 4, 4
 local PREMIO, PREMIO_CARTAO, PREMIO_ETAPA = 800, 30, 50
 local BONUS_TEMPO, TEMPO_RAPIDO = 400, 300
-local OBBY_PREMIO, OBBY_BONUS, OBBY_RAPIDO = 400, 200, 180
+local OBBY_PREMIO, OBBY_BONUS, OBBY_RAPIDO = 600, 300, 180
 local ULTIMA = 7 -- pátio final
 local MIN_ETAPA = 4 -- segundos: ninguém passa uma etapa mais rápido que isso
 

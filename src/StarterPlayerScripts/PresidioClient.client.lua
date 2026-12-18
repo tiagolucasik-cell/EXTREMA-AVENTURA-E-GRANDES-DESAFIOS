@@ -61,7 +61,7 @@ local rotores = presidio:WaitForChild("Rotores")
 local robos = presidio:WaitForChild("Robos")
 local ativo, invul = false, 0
 local feixes = {} -- feixes ligados neste quadro
-local LIGADO, AVISO = 1.6, 0.5
+local LIGADO, AVISO = 2, 0.5
 
 local function voltar(root)
 	if os.clock() < invul then return end
@@ -96,9 +96,9 @@ local function quadro()
 	cartoes()
 	for _, p in somem:GetChildren() do
 		local k = (t + p:GetAttribute("Fase")) % 3.2
-		local on = k < 2.2
+		local on = k < 1.7
 		p.CanCollide = on
-		p.Transparency = not on and 0.9 or (k > 1.6 and math.floor(k * 12) % 2 == 0) and 0.55 or 0
+		p.Transparency = not on and 0.9 or (k > 1.1 and math.floor(k * 12) % 2 == 0) and 0.55 or 0
 	end
 	local chao = workspace:Raycast(root.Position, Vector3.new(0, -4.5, 0), params)
 	for _, p in moveis:GetChildren() do

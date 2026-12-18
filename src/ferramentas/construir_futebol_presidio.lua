@@ -191,31 +191,32 @@ end
 
 pad(2, 18)
 for i = 1, 9 do -- pedras pequenas subindo
-	local s = i <= 4 and 4.2 or 3.5
+	local s = i <= 4 and 4.2 or 3.5 -- vão reservado; a pedra em si é 0,8 menor
 	h += 1.2
-	part(obby, "Pedra", V(s, 1.5, s), em(i % 2 == 0 and 3.2 or -3.2, -0.75, d + 5.4 + s / 2), i % 2 == 0 and CONC or rgb(220, 120, 50), M.Concrete)
+	part(obby, "Pedra", V(s - 0.8, 1.5, s - 0.8), em(i % 2 == 0 and 3.2 or -3.2, -0.75, d + 5.4 + s / 2), i % 2 == 0 and CONC or rgb(220, 120, 50), M.Concrete)
 	d += 5.4 + s
 end
 d += 5
 pad(3, 14)
-for i, vel in { 1.5, -1.9, 2.3 } do -- discos com laser baixo: pule por cima
+for i, vel in { 1.9, -2.4, 1.5 } do -- discos com laser baixo: pule por cima
 	d += 5.5
 	part(obby, "Disco", V(1.5, 22, 22), C(em(0, -0.75, d + 11)) * DE_PE, i % 2 == 0 and rgb(80, 84, 100) or rgb(100, 104, 120), M.DiamondPlate, nil, CIL)
 	rotor(0, d + 11, 11, vel, i)
+	if i == 3 then rotor(0, d + 11, 11, vel, i + math.pi / 2) end -- o último disco tem laser em cruz
 	d += 22
 end
 d += 5.5
 pad(4, 14)
 for i = 1, 9 do
-	part(somem, "Piso", V(5, 1, 5), em(i % 2 == 0 and 3.5 or -3.5, -0.5, d + 4.6 + 2.5), rgb(90, 200, 255), M.Neon):SetAttribute("Fase", -i * 1) -- a onda anda no ritmo de um pulo por segundo
+	part(somem, "Piso", V(4.2, 1, 4.2), em(i % 2 == 0 and 3.5 or -3.5, -0.5, d + 4.6 + 2.5), rgb(90, 200, 255), M.Neon):SetAttribute("Fase", -i * 1) -- a onda anda no ritmo de um pulo por segundo
 	d += 9.6
 end
 d += 4.6
 pad(5, 14)
 for i = 1, 5 do
-	local p = part(moveis, "Movel", V(7, 1.2, 7), em(0, -0.6, d + 4.6 + 3.5), rgb(255, 190, 60), M.DiamondPlate)
+	local p = part(moveis, "Movel", V(5, 1.2, 5), em(0, -0.6, d + 4.6 + 3.5), rgb(255, 190, 60), M.DiamondPlate)
 	p:SetAttribute("Base", p.Position)
-	p:SetAttribute("Vel", 0.9 + i * 0.12) p:SetAttribute("Fase", i * 1.3) p:SetAttribute("Amp", 9)
+	p:SetAttribute("Vel", 1.1 + i * 0.12) p:SetAttribute("Fase", i * 1.3) p:SetAttribute("Amp", 9)
 	d += 11.6
 end
 d += 4.6
@@ -245,7 +246,7 @@ do -- sala dos robôs
 		m:SetAttribute("Base", m:GetPivot()) m:SetAttribute("Amp", 4.5) m:SetAttribute("Fase", i * 1.25)
 		m.Parent = robos
 	end
-	rotor(0, d + 39, 12, 1.3, 1) rotor(0, d + 93, 12, -1.6, 2)
+	rotor(0, d + 39, 12, 1.8, 1) rotor(0, d + 93, 12, -2.2, 2)
 	d += L
 end
 pad(7, 30)
