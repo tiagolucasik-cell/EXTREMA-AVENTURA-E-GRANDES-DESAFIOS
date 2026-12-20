@@ -9,6 +9,7 @@ local RunService = game:GetService("RunService")
 local Util = require(script.Parent.Util)
 local PlayerData = require(script.Parent.PlayerData)
 local Itens = require(script.Parent.Itens)
+local E = require(script.Parent.MansaoEstado)
 
 local mansao = workspace:WaitForChild("Mansao")
 local portal = workspace:WaitForChild("Lobby"):WaitForChild("PortalTerror")
@@ -21,7 +22,7 @@ local armarios = mansao:WaitForChild("Armarios")
 local susto = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Susto")
 
 local FICHAS = 7
-local RECOMPENSA_FUGA = 500 -- a mansão cresceu: 2 andares e 12 monstros
+local RECOMPENSA_FUGA = 900 -- a mansão cresceu: 8 andares, 3 sótãos e o bueiro
 local RECOMPENSA_FICHA = 40
 local VEL_PATRULHA = 9
 local VEL_CACA = 15
@@ -83,11 +84,14 @@ local function hud()
 		local h = holding[p]
 		local txt = string.format("%s  •  👻 Fichas 67: %d/%d  •  🖐️ %s", string.rep("❤️", math.max(0, p:GetAttribute("VidasTerror") or 3)), coletadas, FICHAS, h and h.nome or "mãos vazias")
 		if coletadas >= FICHAS then
-			txt = "🚪 A PORTA ABRIU! FUJA PELA FRENTE!"
+			txt = "🚪 A PORTA ABRIU! FUJA PELA FRENTE, NO TÉRREO!"
 		elseif escondidos[p] then
 			txt ..= string.format("  •  🚪 Escondido (%ds)", math.max(0, math.ceil(escondidos[p].ate - os.clock())))
 		else
-			txt ..= "  •  Não deixe o 67 te ver..."
+			for _, f in E.hud do
+				local extra = f(p)
+				if extra ~= "" then txt ..= "  •  " .. extra end
+			end
 		end
 		p:SetAttribute("Hud", txt)
 	end
@@ -109,6 +113,7 @@ end
 local function sairDaMansao(player, motivo)
 	sairDoEsconderijo(player)
 	if soltarItem then soltarItem(player, nil) end
+	for _, f in E.aoSair do f(player) end
 	setFlashlight(player, false)
 	pessoais[player] = nil
 	local modo = player:GetAttribute("Modo")
@@ -282,9 +287,44 @@ local function andarAte(destino: Vector3)
 end
 
 local patrolTarget = nil
+-- ponto no mesmo andar de y, a pelo menos min de distância de quem está jogando
+local function pontoNoAndar(y, min)
+	local op = {}
+	for _, o in pontos:GetChildren() do
+		if math.abs(o.Position.Y - y) < 8 then
+			local ok = true
+			for _, p in terrorPlayers() do
+				local _, r = Util.alive(p)
+				if r and (r.Position - o.Position).Magnitude < min then ok = false end
+			end
+			if ok then table.insert(op, o.Position) end
+		end
+	end
+	return #op > 0 and op[rng:NextInteger(1, #op)] or nil
+end
 local function novoPontoPatrulha()
-	local lista = pontos:GetChildren()
-	return lista[rng:NextInteger(1, #lista)].Position
+	return pontoNoAndar(ghostRoot.Position.Y - 1, 0) or ghostRoot.Position
+end
+-- com 8 andares, o 67 some e reaparece no andar de algum jogador quando fica sozinho por muito tempo
+local sozinhoDesde = nil
+local function seguirAndar()
+	local lista = terrorPlayers()
+	for _, p in lista do
+		local _, r = Util.alive(p)
+		if r and math.abs(r.Position.Y - ghostRoot.Position.Y) < 12 then
+			sozinhoDesde = nil
+			return
+		end
+	end
+	sozinhoDesde = sozinhoDesde or os.clock()
+	if #lista == 0 or os.clock() - sozinhoDesde < 9 then return end
+	sozinhoDesde = nil
+	local _, r = Util.alive(lista[rng:NextInteger(1, #lista)])
+	local destino = r and pontoNoAndar(r.Position.Y - 1, 45)
+	if destino then
+		ghost:PivotTo(CFrame.new(destino + Vector3.new(0, 4, 0)))
+		patrolTarget = nil
+	end
 end
 
 local function pegou(player, tipo)
@@ -312,10 +352,11 @@ task.spawn(function()
 			ghostHum.WalkSpeed = 0
 			continue
 		end
+		seguirAndar()
 		-- procura alguém visível ou muito perto (barulho)
 		local alvo, alvoDist = nil, math.huge
 		for _, p in terrorPlayers() do
-			if escondidos[p] or Itens.invisivel(p) then continue end
+			if escondidos[p] or p:GetAttribute("Escondido") or p:GetAttribute("NoElevador") or p:GetAttribute("NaBiblioteca") or Itens.invisivel(p) then continue end
 			local _, r = Util.alive(p)
 			if r then
 				local d = (r.Position - ghostRoot.Position).Magnitude
@@ -396,16 +437,21 @@ local ITENS = {
 	Martelo = { nome = "🔨 Martelo", pool = "Casa", cor = Color3.fromRGB(200, 200, 210) },
 	Alicate = { nome = "✂️ Alicate", pool = "Alicate", cor = Color3.fromRGB(230, 40, 40) },
 	Fusivel = { nome = "⚙️ Fusível", pool = "Fusivel", cor = Color3.fromRGB(60, 200, 255) },
+	ChaveSotao = { nome = "🗝️ Chave do Sótão", pool = "Meio", cor = Color3.fromRGB(190, 90, 255) },
+	PeDeCabra = { nome = "🪝 Pé de Cabra", pool = "Casa", cor = Color3.fromRGB(255, 110, 40) },
 }
 
 local function buildItem(id)
 	local cfg = ITENS[id]
 	local main
-	if id == "Chave" then
+	if id == "Chave" or id == "ChaveSotao" then
 		main = mk(Vector3.new(0.3, 0.3, 1.8), cfg.cor, Enum.Material.Metal)
 		W(main, mk(Vector3.new(0.25, 1.1, 1.1), cfg.cor, Enum.Material.Metal, Enum.PartType.Cylinder), main.CFrame * CFrame.new(0, 0, 1.3) * CFrame.Angles(0, math.rad(90), 0))
 		W(main, mk(Vector3.new(0.3, 0.6, 0.3), cfg.cor, Enum.Material.Metal), main.CFrame * CFrame.new(0, -0.35, -0.7))
 		W(main, mk(Vector3.new(0.3, 0.4, 0.3), cfg.cor, Enum.Material.Metal), main.CFrame * CFrame.new(0, -0.25, -0.3))
+	elseif id == "PeDeCabra" then
+		main = mk(Vector3.new(0.35, 3, 0.35), cfg.cor, Enum.Material.Metal)
+		W(main, mk(Vector3.new(0.35, 0.35, 1), cfg.cor, Enum.Material.Metal), main.CFrame * CFrame.new(0, 1.5, -0.35) * CFrame.Angles(0.4, 0, 0))
 	elseif id == "Martelo" then
 		main = mk(Vector3.new(0.35, 2.4, 0.35), Color3.fromRGB(120, 80, 45), Enum.Material.Wood)
 		W(main, mk(Vector3.new(1.5, 0.6, 0.6), cfg.cor, Enum.Material.Metal), main.CFrame * CFrame.new(0, 1.2, 0))
@@ -451,7 +497,16 @@ end
 local function pontoAleatorio(pool)
 	local f = pontosItens:FindFirstChild(pool)
 	local list = f:GetChildren()
-	return list[rng:NextInteger(1, #list)].Position
+	local pos
+	for _ = 1, 10 do -- evita dois itens no mesmo lugar
+		pos = list[rng:NextInteger(1, #list)].Position
+		local livre = true
+		for _, o in dinamico:GetChildren() do
+			if o:IsA("BasePart") and (o.Name == "Item" or o.Name == "Peca") and (o.Position - pos).Magnitude < 4 then livre = false end
+		end
+		if livre then break end
+	end
+	return pos
 end
 
 local spawnItem
@@ -592,13 +647,15 @@ fusePrompt.Triggered:Connect(function(player)
 			TweenService:Create(b, TweenInfo.new(2.5), { CFrame = b.CFrame - Vector3.new(0, 11, 0) }):Play()
 		end
 	end
-	Util.big(player, "⚡ A luz voltou! O portão do TÚNEL abriu...", 3)
+	E.energia = true
+	Util.big(player, "⚡ A luz voltou! O ELEVADOR ligou e o TÚNEL abriu!", 3)
 	barulho(luzFusivel.Position)
 end)
 
 local function montarFuga()
 	dinamico:ClearAllChildren()
 	estado = { alcapao = false, garagem = false, fusivel = false }
+	E.energia = false
 	fusePrompt.Enabled = true
 	luzFusivel.Color = Color3.fromRGB(255, 30, 30)
 	luzesTunel(false)
@@ -640,12 +697,12 @@ local function montarFuga()
 	end)
 
 	-- portão da garagem com corrente
-	local portao = part("PortaoGaragem", Vector3.new(1, 10, 16), Vector3.new(77.5, 5.5, -20), Color3.fromRGB(150, 150, 155), Enum.Material.CorrodedMetal)
+	local portao = part("PortaoGaragem", Vector3.new(1, 13, 22), Vector3.new(134, 7.5, 15), Color3.fromRGB(150, 150, 155), Enum.Material.CorrodedMetal)
 	local corrente = {}
 	for i = -3, 3 do
-		table.insert(corrente, part("Corrente", Vector3.new(0.3, 0.6, 1.4), Vector3.new(76.6, 5 + (i % 2) * 0.2, -20 + i * 1.1), Color3.fromRGB(110, 110, 115), Enum.Material.DiamondPlate, CFrame.Angles(math.rad(i % 2 == 0 and 0 or 90), 0, 0)))
+		table.insert(corrente, part("Corrente", Vector3.new(0.3, 0.6, 1.4), Vector3.new(133.2, 5 + (i % 2) * 0.2, 15 + i * 1.1), Color3.fromRGB(110, 110, 115), Enum.Material.DiamondPlate, CFrame.Angles(math.rad(i % 2 == 0 and 0 or 90), 0, 0)))
 	end
-	local cad2 = part("CadeadoGaragem", Vector3.new(0.6, 1.4, 1.1), Vector3.new(76.4, 4.4, -20), Color3.fromRGB(200, 170, 40), Enum.Material.Metal)
+	local cad2 = part("CadeadoGaragem", Vector3.new(0.6, 1.4, 1.1), Vector3.new(133, 4.4, 15), Color3.fromRGB(200, 170, 40), Enum.Material.Metal)
 	table.insert(corrente, cad2)
 	local pc = prompt(cad2, "Cortar corrente", "Portão da Garagem", 1.5)
 	pc.Triggered:Connect(function(player)
@@ -654,11 +711,84 @@ local function montarFuga()
 		consumir(player)
 		estado.garagem = true
 		pc:Destroy()
-		estilhacar(corrente, MC + Vector3.new(80, 5, -20))
-		TweenService:Create(portao, TweenInfo.new(3), { Size = Vector3.new(1, 1, 16), CFrame = portao.CFrame + Vector3.new(0, 4.5, 0) }):Play()
+		estilhacar(corrente, MC + Vector3.new(136, 5, 15))
+		TweenService:Create(portao, TweenInfo.new(3), { Size = Vector3.new(1, 1, 22), CFrame = portao.CFrame + Vector3.new(0, 6, 0) }):Play()
 		Util.big(player, "🚗 O PORTÃO DA GARAGEM ABRIU! FUJA!", 3)
-		barulho(MC + Vector3.new(70, 3, -20))
+		barulho(MC + Vector3.new(120, 3, 15))
 	end)
+	E.arrombar = function() -- o carro atravessa o portão
+		if not estado.garagem then
+			estado.garagem = true
+			pc:Destroy()
+			estilhacar(corrente, MC + Vector3.new(130, 5, 15))
+		end
+		local pedacos = {}
+		for i = 0, 5 do
+			local t = part("PedacoPortao", Vector3.new(0.8, 6, 6.6), Vector3.new(134, 4.5 + (i // 3) * 6, 8 + (i % 3) * 7), portao.Color, portao.Material)
+			table.insert(pedacos, t)
+		end
+		portao:Destroy()
+		for _, t in pedacos do
+			t.Anchored, t.CanCollide = false, false
+			t.AssemblyLinearVelocity = Vector3.new(rng:NextNumber(50, 80), rng:NextNumber(20, 50), rng:NextNumber(-25, 25))
+			t.AssemblyAngularVelocity = Vector3.new(rng:NextNumber(-8, 8), rng:NextNumber(-8, 8), rng:NextNumber(-8, 8))
+			Debris:AddItem(t, 4)
+		end
+	end
+
+	-- tampa do bueiro da garagem: por cima só com pé de cabra; por baixo é só empurrar
+	local tampa = part("TampaBueiro", Vector3.new(0.6, 7.6, 7.6), Vector3.new(119, 1, 1), Color3.fromRGB(74, 72, 78), Enum.Material.DiamondPlate, CFrame.Angles(0, 0, math.rad(90)))
+	tampa.Shape = Enum.PartType.Cylinder
+	local pb = prompt(tampa, "Abrir", "Tampa do Bueiro", 1, 10)
+	pb.Triggered:Connect(function(player)
+		local _, r = Util.alive(player)
+		if not r or player:GetAttribute("Modo") ~= "Terror" then return end
+		if r.Position.Y > tampa.Position.Y and not usarItem(player, "PeDeCabra") then return precisa(player, "PeDeCabra") end
+		pb:Destroy()
+		tampa.CanCollide = false
+		TweenService:Create(tampa, TweenInfo.new(0.8), { CFrame = tampa.CFrame + Vector3.new(0, 0.4, -8.5) }):Play()
+		Util.big(player, "🕳️ O BUEIRO está aberto! Coisas horríveis vivem lá embaixo...", 3)
+		barulho(tampa.Position)
+	end)
+
+	-- sótão trancado: fica com a chave do carro
+	local ts = part("TampaSotao", Vector3.new(6.4, 0.8, 6.4), Vector3.new(-20, 120.6, -117), Color3.fromRGB(110, 60, 130), Enum.Material.WoodPlanks)
+	local cs = part("CadeadoSotao", Vector3.new(1, 1.2, 0.6), Vector3.new(-20, 119.6, -117), Color3.fromRGB(190, 90, 255), Enum.Material.Metal)
+	local pts = prompt(cs, "Destrancar", "Sótão Trancado", 0.6, 15)
+	pts.Triggered:Connect(function(player)
+		if player:GetAttribute("Modo") ~= "Terror" or not cs.Parent then return end
+		if not usarItem(player, "ChaveSotao") then return precisa(player, "ChaveSotao") end
+		consumir(player)
+		cs:Destroy()
+		ts.CanCollide = false
+		TweenService:Create(ts, TweenInfo.new(0.8, Enum.EasingStyle.Bounce), { CFrame = ts.CFrame * CFrame.new(-5.5, 3, 0) * CFrame.Angles(0, 0, math.rad(80)) }):Play()
+		Util.big(player, "🗝️ O último SÓTÃO está aberto!", 2.5)
+		barulho(MC + Vector3.new(-20, 107, -117))
+	end)
+
+	-- kits: devolvem 1 coração
+	local kits = pontosItens.Kit:GetChildren()
+	for _ = 1, 8 do -- a casa está cheia de armadilhas
+		local onde = table.remove(kits, rng:NextInteger(1, #kits)).Position
+		local k = mk(Vector3.new(2, 1.4, 1.4), Color3.fromRGB(240, 240, 240))
+		k.Name, k.Anchored, k.CanCollide, k.CFrame = "KitVida", true, false, CFrame.new(onde)
+		for _, s in { Vector3.new(1.1, 1.5, 0.35), Vector3.new(0.35, 1.5, 1.1) } do
+			local c = mk(s, Color3.fromRGB(230, 30, 40), Enum.Material.Neon)
+			c.Anchored, c.CanCollide, c.CanTouch, c.CFrame, c.Parent = true, false, false, k.CFrame, k
+		end
+		local l = Instance.new("PointLight")
+		l.Color, l.Range, l.Parent = Color3.fromRGB(255, 80, 80), 9, k
+		k.Touched:Connect(function(hit)
+			local player = Util.fromHit(hit)
+			if not player or player:GetAttribute("Modo") ~= "Terror" or not k.Parent then return end
+			local v = player:GetAttribute("VidasTerror") or 3
+			if v <= 0 or v >= 3 then return end
+			k:Destroy()
+			player:SetAttribute("VidasTerror", v + 1)
+			Util.big(player, "❤️ Recuperou 1 coração!", 1.5)
+		end)
+		k.Parent = dinamico
+	end
 
 	-- grade do túnel (abre com o fusível)
 	grade = Instance.new("Folder")
@@ -750,12 +880,14 @@ local function fugiu(player, como, premio)
 end
 garagem:WaitForChild("SaidaGaragem").Touched:Connect(function(hit)
 	local player = Util.fromHit(hit)
-	if player and estado.garagem then fugiu(player, "PELA GARAGEM", 450) end
+	if player and estado.garagem and not player:GetAttribute("NoCarro") then fugiu(player, "PELA GARAGEM", 450) end
 end)
 tunel:WaitForChild("SaidaTunel").Touched:Connect(function(hit)
 	local player = Util.fromHit(hit)
 	if player and estado.fusivel then fugiu(player, "PELO TÚNEL", 600) end
 end)
+
+E.barulho, E.fugiu, E.tem, E.consumir, E.precisa = barulho, fugiu, usarItem, consumir, precisa
 
 ---------------------------------------------------------------- A FORMIGA-COBRA do túnel
 -- cabeça de formiga com dentes humanos e corpo de cobra. Vive no túnel; esconda-se nos nichos!
@@ -811,7 +943,7 @@ for i = 1, 200 do trail[i] = Vector3.new(fx + i * 0.5, FY, FZ) end
 
 local function noTunel(root)
 	local lp = root.Position - MC
-	return lp.X < -47 and lp.Y < -4 and lp.Z > -25.5 and lp.Z < -14.6
+	return lp.X < -47 and lp.Y < -4 and lp.Y > -18 and lp.Z > -25.5 and lp.Z < -14.6
 end
 
 local fCooldown = 0
@@ -860,6 +992,7 @@ end)
 ---------------------------------------------------------------- rodada
 local function novaRodada()
 	montarFuga()
+	for _, f in E.aoRodada do f(dinamico) end
 	for _, info in doors do info.set(false) end
 	coletadas = 0
 	pessoais = {}
@@ -879,7 +1012,7 @@ local function entrar(player)
 	pessoais[player] = 0
 	Util.teleport(player, entrada.CFrame)
 	setFlashlight(player, true)
-	Util.big(player, "🔦 Mansão cheia de monstros! Fuja com 7 FICHAS, pela GARAGEM ou pelo TÚNEL", 4.5)
+	Util.big(player, "🔦 Cuidado com as ARMADILHAS! Fuja com 7 FICHAS, pelo TÚNEL ou MONTE O CARRO na garagem", 5)
 	hud()
 end
 
@@ -960,6 +1093,7 @@ task.spawn(function()
 end)
 
 Players.PlayerRemoving:Connect(function(p)
+	for _, f in E.aoSair do f(p) end
 	soltarItem(p, nil)
 	escondidos[p] = nil
 	pessoais[p] = nil

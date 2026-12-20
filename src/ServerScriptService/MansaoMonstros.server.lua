@@ -6,11 +6,12 @@ local Util = require(script.Parent.Util)
 local PlayerData = require(script.Parent.PlayerData)
 local Itens = require(script.Parent.Itens)
 local Personagens = require(script.Parent.PersonagensTerror)
+local E = require(script.Parent.MansaoEstado)
 local susto = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Susto")
 
 local mansao = workspace:WaitForChild("Mansao")
 local rota = mansao:WaitForChild("Rota")
-local TIPOS = { "Olho", "Formiguinha", "Bruxinha", "Fantasminha", "Abobora", "Olho", "Bruxinha", "Formiguinha", "Fantasminha", "Abobora", "Sombra67", "Sombra67" }
+local TIPOS = { "Olho", "Formiguinha", "Bruxinha", "Fantasminha", "Abobora", "Olho", "Bruxinha", "Formiguinha", "Fantasminha", "Abobora", "Sombra67", "Sombra67", "Olho", "Bruxinha" }
 local VEL_ANDAR, VEL_CACAR = 7, 12.5 -- o jogador corre a 16
 local VISAO, ALCANCE, PACIENCIA = 32, 4.2, 5
 
@@ -19,7 +20,7 @@ local pasta = Instance.new("Folder")
 pasta.Name = "Monstros"
 pasta.Parent = mansao
 local monstros = {}
-local invul = {} -- [player] = até quando
+local invul = E.invul -- [player] = até quando
 
 local vizinhos, nomes = {}, {}
 for _, n in rota:GetChildren() do vizinhos[n] = {} table.insert(nomes, n) end
@@ -54,8 +55,17 @@ local function noMaisPerto(pos)
 end
 
 local function longe(min) -- nó sem jogador por perto
+	local quem = {}
+	for _, p in Players:GetPlayers() do
+		local _, r = Util.alive(p)
+		if r and p:GetAttribute("Modo") == "Terror" then table.insert(quem, r.Position.Y) end
+	end
+	local perto = {} -- só andares onde tem alguém (ou vizinhos): com 8 andares, espalhar deixaria tudo vazio
+	local y = #quem > 0 and quem[rng:NextInteger(1, #quem)] or 5
+	for _, n in nomes do if math.abs(n.Position.Y - y) < 18 then table.insert(perto, n) end end
+	if #perto == 0 then perto = nomes end
 	for _ = 1, 30 do
-		local n = nomes[rng:NextInteger(1, #nomes)]
+		local n = perto[rng:NextInteger(1, #perto)]
 		local ok = true
 		for _, p in Players:GetPlayers() do
 			local _, r = Util.alive(p)
@@ -113,7 +123,7 @@ task.spawn(function()
 	while true do
 		local dt = task.wait(0.05)
 		local agora = os.clock()
-		local alvos, tem = {}, false
+		local alvos, tem, alturas = {}, false, {}
 		for _, p in Players:GetPlayers() do
 			if p:GetAttribute("Modo") ~= "Terror" then dentro[p] = nil continue end
 			tem = true
@@ -122,7 +132,8 @@ task.spawn(function()
 				invul[p] = agora + 8
 			end
 			local _, r = Util.alive(p)
-			if r and not p:GetAttribute("Escondido") and not Itens.invisivel(p) and agora > (invul[p] or 0) then alvos[p] = r.Position end
+			if r and r.Position.Y > -20 then table.insert(alturas, r.Position.Y) end
+			if r and not p:GetAttribute("Escondido") and not p:GetAttribute("NoElevador") and not p:GetAttribute("NaBiblioteca") and not Itens.invisivel(p) and agora > (invul[p] or 0) then alvos[p] = r.Position end
 		end
 		if not tem then
 			if #monstros > 0 then
@@ -135,6 +146,17 @@ task.spawn(function()
 
 		for _, b in monstros do
 			if Itens.tonto(b.pos) then continue end
+			local perto = false
+			for _, y in alturas do if math.abs(y - b.pos.Y) < 20 then perto = true end end
+			if not perto then -- ninguém neste andar: fica parado e depois muda para onde há gente
+				b.so = b.so or agora + rng:NextNumber(2, 7)
+				if #alturas > 0 and agora > b.so then
+					b.so, b.no = nil, longe(45)
+					b.pos, b.ant, b.prox, b.alvo, b.perdido = b.no.Position, nil, nil, nil, nil
+				end
+				continue
+			end
+			b.so = nil
 			if agora > (b.olharT or 0) then -- procura alguém 5 vezes por segundo
 				b.olharT = agora + 0.2
 				local melhor, d = nil, VISAO
@@ -154,7 +176,7 @@ task.spawn(function()
 			local pos = b.alvo and alvos[b.alvo]
 			if pos then
 				b.prox, b.perdido = nil, true
-				mover(b, Vector3.new(pos.X, pos.Y + 1, pos.Z), VEL_CACAR, dt)
+				mover(b, Vector3.new(pos.X, pos.Y + 1, pos.Z), VEL_CACAR * (1 + math.max(0, pos.Y) / 900), dt) -- mais rápidos nos andares altos
 			else
 				b.alvo = nil
 				if b.perdido then -- volta para a rota

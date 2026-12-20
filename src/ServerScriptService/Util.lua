@@ -38,6 +38,31 @@ function Util.teleport(player: Player, cf: CFrame)
 	end
 end
 
+-- Volta ao lobby depois de sair de um veículo. O cliente ainda está sentado por um instante e devolve o corpo
+-- para o lugar antigo; por isso só termina quando o jogador fica 1 segundo seguido no lobby.
+function Util.voltarLobby(player: Player)
+	task.spawn(function()
+		local inicio = os.clock()
+		local chegou = nil
+		while os.clock() - inicio < 6 do
+			if not player.Parent or player:GetAttribute("Modo") ~= "Lobby" then return end
+			local hum, root = Util.alive(player)
+			if not hum then return end
+			if hum.SeatPart then
+				hum.Sit = false
+				chegou = nil
+			elseif (root.Position - Util.LOBBY_CF.Position).Magnitude > 60 then
+				Util.teleport(player, Util.LOBBY_CF)
+				chegou = nil
+			else
+				chegou = chegou or os.clock()
+				if os.clock() - chegou > 1 then return end
+			end
+			task.wait()
+		end
+	end)
+end
+
 -- Texto grande no centro da tela por alguns segundos
 function Util.big(player: Player, text: string, duration: number?)
 	player:SetAttribute("Big", text)

@@ -11,13 +11,53 @@ local MAX_STEER = math.rad(28)
 
 local wheelState = {} -- [wheel] = {spin, base}
 
+-- pose de quem anda de skate (em pé) e de bicicleta (pedalando)
+local pedal = {}
+local function junta(char, parte, nome, cf)
+	local p = char:FindFirstChild(parte)
+	local j = p and p:FindFirstChild(nome)
+	if j then j.Transform = cf end
+end
+RunService.PreSimulation:Connect(function(dt)
+	for _, kart in karts:GetChildren() do
+		local estilo = kart:GetAttribute("Estilo")
+		if estilo ~= "skate" and estilo ~= "bicicleta" then continue end
+		local seat, chassis = kart:FindFirstChild("Banco"), kart:FindFirstChild("Chassis")
+		local char = seat and seat.Occupant and seat.Occupant.Parent
+		if not char or not chassis then continue end
+		local vel = chassis.AssemblyLinearVelocity.Magnitude
+		local function A(x, y, z) return CFrame.Angles(math.rad(x), math.rad(y or 0), math.rad(z or 0)) end
+		if estilo == "skate" then
+			local b = math.clamp(vel / 100, 0, 1) * 14
+			junta(char, "LeftUpperLeg", "LeftHip", A(18 + b, 0, -14))
+			junta(char, "RightUpperLeg", "RightHip", A(18 + b, 0, 14))
+			junta(char, "LeftLowerLeg", "LeftKnee", A(-30 - b))
+			junta(char, "RightLowerLeg", "RightKnee", A(-30 - b))
+			junta(char, "LeftUpperArm", "LeftShoulder", A(0, 0, -62))
+			junta(char, "RightUpperArm", "RightShoulder", A(0, 0, 62))
+			junta(char, "LeftLowerArm", "LeftElbow", A(20))
+			junta(char, "RightLowerArm", "RightElbow", A(20))
+		else
+			pedal[kart] = ((pedal[kart] or 0) + math.min(vel, 60) * 0.16 * dt) % (math.pi * 2)
+			for k, lado in { "Left", "Right" } do
+				local a = pedal[kart] + (k - 1) * math.pi
+				junta(char, lado .. "UpperLeg", lado .. "Hip", A(52 + math.sin(a) * 24))
+				junta(char, lado .. "LowerLeg", lado .. "Knee", A(-68 + math.cos(a) * 24))
+				junta(char, lado .. "UpperArm", lado .. "Shoulder", A(58))
+				junta(char, lado .. "LowerArm", lado .. "Elbow", A(18))
+			end
+		end
+	end
+	for k in pedal do if not k.Parent then pedal[k] = nil end end
+end)
+
 RunService.RenderStepped:Connect(function(dt)
 	for _, kart in karts:GetChildren() do
 		local chassis = kart:FindFirstChild("Chassis")
 		local seat = kart:FindFirstChild("Banco")
 		if not chassis or not seat then continue end
 		local vel = chassis.AssemblyLinearVelocity
-		local forward = chassis.CFrame.LookVector:Dot(vel)
+		local forward = kart:GetAttribute("Robo") and (kart:GetAttribute("V") or 0) or chassis.CFrame.LookVector:Dot(vel)
 		local steer = seat.SteerFloat
 		for _, wheel in kart:GetChildren() do
 			if wheel.Name ~= "Roda" then continue end

@@ -70,6 +70,23 @@ local function handle(player: Player, acao, categoria, id)
 		data.Melhorias[def.id] = nivel + 1
 		return true, def.nome .. " nível " .. (nivel + 1) .. "!"
 
+	elseif acao == "armakart" then -- compra, equipa ou evolui a arma do kart
+		local def = type(categoria) == "string" and Config.find(Config.ArmasKart, categoria)
+		if not def then return false, "Arma não existe" end
+		local nivel = data.ArmasKart[def.id]
+		if not nivel then
+			if not PlayerData.spend(player, def.preco) then return false, "Moedas insuficientes!" end
+			data.ArmasKart[def.id], data.ArmaKart = 1, def.id
+			return true, "Arma nova: " .. def.nome
+		elseif id == "evoluir" then
+			if nivel >= Config.ArmaNivelMax then return false, "Nível máximo!" end
+			if not PlayerData.spend(player, Config.precoArma(def, nivel)) then return false, "Moedas insuficientes!" end
+			data.ArmasKart[def.id] = nivel + 1
+			return true, def.nome .. " evoluiu para o nível " .. (nivel + 1) .. "!"
+		end
+		data.ArmaKart = def.id
+		return true, "Equipada: " .. def.nome
+
 	elseif acao == "kit" then
 		if data.Kits >= Config.Kit.max then return false, "Você já tem o máximo de kits" end
 		if not PlayerData.spend(player, Config.Kit.preco) then return false, "Moedas insuficientes!" end

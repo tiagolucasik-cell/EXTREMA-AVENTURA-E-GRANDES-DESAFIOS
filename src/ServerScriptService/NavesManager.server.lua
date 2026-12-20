@@ -227,7 +227,7 @@ local function sair(player: Player, morreu: boolean?)
 	tirarNave(n)
 	if player.Parent and not morreu then
 		player:SetAttribute("Modo", "Lobby")
-		task.defer(Util.teleport, player, Util.LOBBY_CF)
+		Util.voltarLobby(player)
 	end
 	if contarPilotos() == 0 then
 		limpar()

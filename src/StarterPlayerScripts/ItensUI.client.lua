@@ -67,7 +67,7 @@ local function alvosDoRadar()
 	local function por(pasta)
 		for _, o in pasta and pasta:GetChildren() or {} do
 			if o:IsA("Model") and o.Name ~= "Paredes" then t[o] = VERMELHO
-			elseif o:IsA("BasePart") and (o.Name == "Cartao" or o.Name == "Alma" or o.Name == "Ficha") and o.Transparency < 1 then t[o] = AMARELO end
+			elseif o:IsA("BasePart") and (o.Name == "Cartao" or o.Name == "Alma" or o.Name == "Ficha" or o.Name == "Peca") and o.Transparency < 1 then t[o] = AMARELO end
 		end
 	end
 	local mapa = workspace:FindFirstChild(modo == "Terror" and "Mansao" or modo)
@@ -75,6 +75,9 @@ local function alvosDoRadar()
 	if modo == "Terror" then
 		por(mapa:FindFirstChild("Monstros"))
 		por(mapa:FindFirstChild("Fichas"))
+		por(mapa:FindFirstChild("Dinamico"))
+		por(mapa.Esgoto:FindFirstChild("Criaturas"))
+		por(mapa.Biblioteca:FindFirstChild("Visual"))
 	else
 		por(mapa:FindFirstChild("Rodada"))
 	end

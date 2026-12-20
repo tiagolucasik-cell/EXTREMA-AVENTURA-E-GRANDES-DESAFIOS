@@ -34,6 +34,12 @@ C.Karts = {
 		desc = "Recuperada na Fuga do Presídio. Não conte a ninguém!" },
 	{ id = "Vulcao", nome = "Monstro Vulcão", preco = 4500, estilo = "monstro", vel = 138, acel = 100, curva = 2.9, cor = Color3.fromRGB(255, 80, 20), neon = true,
 		desc = "Rodas gigantes, lataria de lava. O topo da loja." },
+	{ id = "Bicicleta", nome = "🚲 Bicicleta BMX", preco = 250, estilo = "bicicleta", vel = 90, acel = 85, curva = 3.0, salto = 1.3, cor = Color3.fromRGB(0, 190, 170),
+		desc = "Leve e ágil. Pula alto e o turbo da manobra dura mais." },
+	{ id = "Skate", nome = "🛹 Skate Radical", preco = 500, estilo = "skate", vel = 96, acel = 78, curva = 2.9, salto = 1.5, cor = Color3.fromRGB(255, 90, 40),
+		desc = "Em pé na prancha! O melhor para rampas e manobras." },
+	{ id = "SkateNeon", nome = "🛹 Skate Voador", preco = 3000, estilo = "skate", vel = 128, acel = 95, curva = 3.1, salto = 1.6, cor = Color3.fromRGB(0, 230, 255), neon = true,
+		desc = "Prancha neon do futuro. Salto gigante." },
 	{ id = "Dourado", nome = "Kart Dourado", preco = 0, vip = true, estilo = "vip", vel = 140, acel = 95, curva = 3.1, cor = Color3.fromRGB(255, 200, 50),
 		desc = "Exclusivo VIP. Ouro puro, coroa e chamas." },
 }
@@ -83,7 +89,25 @@ C.Melhorias = {
 	{ id = "Dano", nome = "Força", desc = "+12% de dano por nível", max = 5, precoBase = 120 },
 	{ id = "Motor", nome = "Motor", desc = "+6 de velocidade máxima do kart por nível", max = 5, precoBase = 100 },
 	{ id = "Pneus", nome = "Pneus", desc = "Curva e aceleração melhores por nível", max = 5, precoBase = 80 },
+	{ id = "Blindagem", nome = "Blindagem", desc = "+20 de vida do kart por nível", max = 5, precoBase = 120 },
 }
+
+-- ===== ARMAS DOS KARTS ===== (valem na corrida e na Arena de Destruição; a mira é automática para a frente)
+C.ArmaNivelMax = 10
+C.ArmasKart = {
+	{ id = "Metralhadora", nome = "🔫 Metralhadora", preco = 0, precoNivel = 60, dano = 4, recarga = 0.18, alcance = 150, cor = Color3.fromRGB(255, 220, 90),
+		desc = "Tiro rápido e constante. A primeira arma de todos." },
+	{ id = "Serra", nome = "🪚 Serra Giratória", preco = 500, precoNivel = 90, dano = 11, recarga = 0.25, alcance = 17, volta = true, cor = Color3.fromRGB(210, 215, 225),
+		desc = "Corta quem chegar perto, por todos os lados." },
+	{ id = "Plasma", nome = "🔵 Canhão de Plasma", preco = 900, precoNivel = 120, dano = 18, recarga = 0.7, alcance = 180, cor = Color3.fromRGB(70, 170, 255),
+		desc = "Bolas de energia fortes e de longo alcance." },
+	{ id = "Foguetes", nome = "🚀 Lança-Foguetes", preco = 2000, precoNivel = 200, dano = 36, recarga = 2, alcance = 260, missil = true, cor = Color3.fromRGB(255, 110, 40),
+		desc = "Foguete que persegue o alvo e explode em área." },
+	{ id = "Raio", nome = "⚡ Raio Elétrico", preco = 4000, precoNivel = 300, dano = 13, recarga = 0.5, alcance = 120, corrente = 3, cor = Color3.fromRGB(190, 120, 255),
+		desc = "Pula de um inimigo para outro, até 3 de uma vez." },
+}
+function C.danoArma(def, nivel) return def.dano * (1 + 0.15 * (nivel - 1)) end
+function C.precoArma(def, nivel) return def.precoNivel * nivel end -- preço para passar do nível atual ao próximo
 
 C.Kit = { id = "Kit", nome = "Kit Médico", preco = 40, cura = 50, max = 10,
 	desc = "Cura 50 de vida na arena. Leve até 10." }
@@ -147,11 +171,11 @@ C.Roletas = {
 
 C.Recompensas = {
 	abate = 5,
-	chefe = 60,
 	ondaPorNivel = 10,
-	corrida = 30,
-	corridaRapida = 20, -- terminar em menos de 45s
-	recorde = 25,
+	corrida = { 400, 300, 220, 170, 130, 100, 80, 60 }, -- por posição de chegada
+	recorde = 100,
+	destruicao = { 350, 250, 190, 140, 110, 90, 70, 60 }, -- por posição na Arena de Destruição
+	destruido = 20, -- por kart destruído
 	moedaPista = 3,
 }
 
@@ -176,7 +200,11 @@ function C.perfilPadrao()
 		Karts = { Padrao = true },
 		Pinturas = { Original = true },
 		Rastros = {},
-		Melhorias = { Vida = 0, Dano = 0, Motor = 0, Pneus = 0 },
+		Melhorias = { Vida = 0, Dano = 0, Motor = 0, Pneus = 0, Blindagem = 0 },
+		ArmasKart = { Metralhadora = 1 }, -- [arma do kart] = nível
+		ArmaKart = "Metralhadora",
+		RecordeF1 = nil, -- melhor volta no Grande Circuito
+		KartsDestruidos = 0,
 		Kits = 0,
 		Itens = { Cafe = 1, Invisivel = 1, Radar = 1, Fumaca = 1 }, -- um de cada para experimentar
 		Arma = "Espada",

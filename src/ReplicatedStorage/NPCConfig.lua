@@ -24,7 +24,7 @@ N.Lista = {
 			{ texto = "💡 Alguma dica?", acao = "fala", falas = {
 				"O Martelo e a Foice acertam TODOS em volta. Perfeito quando te cercam!",
 				"A Lança de Gelo congela os zumbis. Ataca e recua, ataca e recua.",
-				"A cada 5 ondas vem um CHEFE gigante. Leve Kits Médicos!",
+				"Tem CHEFÃO nas ondas 3, 5, 7, 10, 13, 15, 17, 20 e 25. Leve Kits Médicos!",
 				"Melhore a Força: ela vale pra todas as armas que você tiver.",
 			} },
 			{ texto = "👋 Tchau!", acao = "fechar" },
@@ -116,18 +116,24 @@ N.Lista = {
 		roupa = Color3.fromRGB(80, 100, 60),
 		calca = Color3.fromRGB(60, 75, 45),
 		chapeu = "capacete",
-		chamadas = { "SENTIDO, recruta!", "A horda não dorme!", "Quem chega na onda 10?" },
+		chamadas = { "SENTIDO, recruta!", "A horda não dorme!", "Quem chega no TITÃ da onda 25?" },
 		saudacoes = {
-			"RECRUTA! A arena está lotada de zumbis. Pronto pra lutar?",
+			"RECRUTA! O cemitério acordou: zumbis e esqueletos por todo lado. Pronto pra lutar?",
 		},
 		opcoes = {
 			{ texto = "🧟 Como sobreviver?", acao = "fala", falas = {
-				"Use os PILARES pra não ser cercado. Zumbi burro tropeça em tudo!",
+				"Use as CRIPTAS pra não ser cercado. Elas também seguram FLECHA!",
+				"Esqueleto puxou o arco? Saia da LINHA VERMELHA antes de ele soltar!",
+				"FANTASMA sumiu? Ele vai aparecer nas suas COSTAS. Corra do círculo vermelho!",
+				"Coveiro e Cavaleiro aguentam muito golpe. Bata e recue!",
 				"Entre uma onda e outra você recupera 30 de vida. Respira, recruta!",
 				"Ficou apertado? A placa verde SAIR te tira da arena.",
 			} },
-			{ texto = "👑 E o chefe?", acao = "fala", falas = {
-				"O chefe aparece a cada 5 ondas. Ele tem MUITA vida e bate forte. Use área e kits!",
+			{ texto = "👑 E os chefões?", acao = "fala", falas = {
+				"São DEZ chefões, cada um com seus poderes. O REI ABÓBORA já chega na onda 2!",
+				"Viu VERMELHO no chão? SAI DE CIMA! É ali que o golpe vai cair.",
+				"Anel brilhante vindo na sua direção? PULA!",
+				"Com pouca vida eles entram em FÚRIA: mais rápidos e mais golpes.",
 			} },
 			{ texto = "👋 Sim, senhor!", acao = "fechar" },
 		},

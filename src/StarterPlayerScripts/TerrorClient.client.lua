@@ -23,10 +23,15 @@ local normal = {
 	ccSat = cc and cc.Saturation, ccTint = cc and cc.TintColor,
 }
 local TERROR = {
-	ClockTime = 0.3, Brightness = 0.6, Ambient = Color3.fromRGB(8, 8, 14), OutdoorAmbient = Color3.fromRGB(25, 25, 40),
-	atmDensity = 0.55, atmColor = Color3.fromRGB(40, 45, 60), atmDecay = Color3.fromRGB(20, 20, 30), atmHaze = 2.5,
+	ClockTime = 0.3, Brightness = 0.6, Ambient = Color3.fromRGB(42, 40, 54), OutdoorAmbient = Color3.fromRGB(34, 34, 50),
+	atmDensity = 0.35, atmColor = Color3.fromRGB(40, 45, 60), atmDecay = Color3.fromRGB(20, 20, 30), atmHaze = 2.5,
 	ccSat = -0.35, ccTint = Color3.fromRGB(200, 215, 255),
 }
+
+local BUEIRO = table.clone(TERROR) -- embaixo da mansão: névoa verde fina, para enxergar as criaturas de longe
+BUEIRO.Ambient, BUEIRO.OutdoorAmbient = Color3.fromRGB(58, 74, 54), Color3.fromRGB(58, 74, 54)
+BUEIRO.atmDensity, BUEIRO.atmHaze, BUEIRO.ccSat = 0.12, 0.6, -0.1
+BUEIRO.ccTint = Color3.fromRGB(225, 255, 225)
 
 local LABIRINTO = table.clone(TERROR) -- um pouco mais claro, para dar para achar o caminho
 LABIRINTO.Ambient = Color3.fromRGB(40, 38, 54)
@@ -43,6 +48,13 @@ OBBY.ClockTime, OBBY.Brightness = 6.6, 2
 OBBY.Ambient, OBBY.OutdoorAmbient = Color3.fromRGB(125, 120, 135), Color3.fromRGB(150, 140, 150)
 OBBY.atmDensity, OBBY.atmHaze = 0.25, 1
 OBBY.atmColor, OBBY.atmDecay = Color3.fromRGB(220, 190, 190), Color3.fromRGB(150, 110, 120)
+
+local CEMITERIO = table.clone(PRESIDIO) -- noite de lua esverdeada, clara o bastante para ver as flechas
+CEMITERIO.ClockTime, CEMITERIO.Brightness = 0, 1.6
+CEMITERIO.Ambient, CEMITERIO.OutdoorAmbient = Color3.fromRGB(84, 96, 112), Color3.fromRGB(84, 100, 116)
+CEMITERIO.atmDensity, CEMITERIO.atmHaze = 0.3, 1.6
+CEMITERIO.atmColor, CEMITERIO.atmDecay = Color3.fromRGB(90, 125, 120), Color3.fromRGB(40, 60, 64)
+CEMITERIO.ccTint = Color3.fromRGB(226, 242, 240)
 
 local function apply(set, time)
 	local info = TweenInfo.new(time or 1.5)
@@ -62,10 +74,12 @@ task.spawn(function()
 			local d = (root.Position - CENTRO) * Vector3.new(1, 0, 1)
 			if player:GetAttribute("Modo") == "Labirinto" then
 				now = LABIRINTO
+			elseif player:GetAttribute("Modo") == "Arena" then
+				now = CEMITERIO
 			elseif player:GetAttribute("Modo") == "Presidio" then
 				now = (player:GetAttribute("PresidioEtapa") or 1) >= 2 and OBBY or PRESIDIO
-			elseif math.abs(d.X) < RAIO and math.abs(d.Z) < RAIO then
-				now = TERROR
+			elseif player:GetAttribute("Modo") == "Terror" or math.abs(d.X) < RAIO and math.abs(d.Z) < RAIO then
+				now = root.Position.Y < -28 and BUEIRO or TERROR
 			end
 		end
 		-- a história mexe na câmera; só aplica pelo personagem
@@ -198,6 +212,13 @@ local CARAS = {
 	Fantasminha = { Color3.fromRGB(225, 235, 255), Color3.fromRGB(10, 10, 25), "👻" },
 	Abobora = { Color3.fromRGB(230, 110, 15), Color3.fromRGB(255, 220, 60), "🎃" },
 	Sombra67 = { Color3.fromRGB(18, 16, 26), Color3.fromRGB(120, 0, 10), "67" },
+	Jacare = { Color3.fromRGB(160, 175, 130), Color3.fromRGB(120, 20, 25), "🐊" },
+	Rato = { Color3.fromRGB(80, 68, 62), Color3.fromRGB(60, 10, 15), "🐀" },
+	Tentaculo = { Color3.fromRGB(130, 45, 115), Color3.fromRGB(40, 0, 40), "🐙" },
+	Boneco = { Color3.fromRGB(244, 232, 222), Color3.fromRGB(60, 6, 14), "🔪" },
+	Boneca = { Color3.fromRGB(250, 225, 215), Color3.fromRGB(150, 22, 44), "🎀" },
+	Armadilha = { Color3.fromRGB(120, 112, 118), Color3.fromRGB(30, 10, 14), "⚠️" },
+	Mae = { Color3.fromRGB(96, 130, 70), Color3.fromRGB(70, 5, 20), "👁️" },
 }
 local PADRAO = { Color3.fromRGB(200, 215, 230), Color3.fromRGB(15, 0, 0), "67" }
 susto.OnClientEvent:Connect(function(tipo, curto)

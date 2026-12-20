@@ -197,8 +197,26 @@ local TABS = {
 	end },
 	{ id = "Karts", nome = "🏎️ Karts", fn = function()
 		ownableCards("Karts", Config.Karts, "Karts", "Kart", function(k)
-			return string.format("Velocidade %d • Aceleração %d • Curva %.1f", k.vel, k.acel, k.curva)
+			return string.format("Velocidade %d • Aceleração %d • Curva %.1f%s", k.vel, k.acel, k.curva, k.salto and string.format(" • Salto +%d%%", (k.salto - 1) * 100) or "")
 		end)
+	end },
+	{ id = "Combate", nome = "💥 Combate", fn = function()
+		local verba = function(p) return data.Moedas >= p and COR_VERDE or Color3.fromRGB(120, 60, 60) end
+		for i, a in Config.ArmasKart do
+			local nivel = data.ArmasKart[a.id]
+			local info = string.format("Nível %d/%d • Dano %.0f • %.1f tiros/s • Alcance %d", nivel or 1, Config.ArmaNivelMax, Config.danoArma(a, nivel or 1), 1 / a.recarga, a.alcance)
+			local equipada = data.ArmaKart == a.id
+			if not nivel then
+				card(i * 2, a.nome, a.desc, info, a.cor, "💰 " .. a.preco, verba(a.preco), function() request("armakart", a.id) end)
+			elseif not equipada then
+				card(i * 2, a.nome, a.desc, info, a.cor, "EQUIPAR", COR_AZUL, function() request("armakart", a.id, "equipar") end)
+			elseif nivel >= Config.ArmaNivelMax then
+				card(i * 2, "✔ " .. a.nome, a.desc, info, a.cor, "⭐ NÍVEL MÁXIMO", COR_CINZA, nil)
+			else
+				local p = Config.precoArma(a, nivel)
+				card(i * 2, "✔ " .. a.nome, a.desc, info, a.cor, "EVOLUIR 💰 " .. p, verba(p), function() request("armakart", a.id, "evoluir") end)
+			end
+		end
 	end },
 	{ id = "Pinturas", nome = "🎨 Pinturas", fn = function()
 		ownableCards("Pinturas", Config.Pinturas, "Pinturas", "Pintura")

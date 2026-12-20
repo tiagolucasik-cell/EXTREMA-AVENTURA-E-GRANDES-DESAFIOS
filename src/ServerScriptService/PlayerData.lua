@@ -57,9 +57,9 @@ function PlayerData.replicate(player: Player)
 		stats.Moedas.Value = data.Moedas
 		stats.Abates.Value = data.Abates
 		stats.Onda.Value = data.MelhorOnda
-		if data.RecordeVolta then
-			local m = math.floor(data.RecordeVolta / 60)
-			stats["Melhor Volta"].Value = string.format("%d:%05.2f", m, data.RecordeVolta - m * 60)
+		if data.RecordeF1 then
+			local m = math.floor(data.RecordeF1 / 60)
+			stats["Melhor Volta"].Value = string.format("%d:%05.2f", m, data.RecordeF1 - m * 60)
 		end
 	end
 end

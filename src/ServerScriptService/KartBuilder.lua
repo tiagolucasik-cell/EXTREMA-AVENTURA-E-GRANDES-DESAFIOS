@@ -12,6 +12,8 @@ local STYLES = {
 	foguete = { wheel = 1.2, width = 1.3, lift = 0, spoiler = 1.2, nose = "curto", trim = Color3.fromRGB(0, 255, 255), flames = true, neonTrim = true, fins = true },
 	monstro = { wheel = 2.3, width = 2, lift = 1.3, spoiler = 0.8, nose = "curto", trim = Color3.fromRGB(80, 255, 80), roll = true },
 	f1 = { wheel = 1.3, width = 1.6, lift = 0, spoiler = 1.8, nose = "f1", trim = Color3.fromRGB(255, 255, 255), flames = true, stripes = true },
+	skate = { wheel = 0.45, width = 0.5, lift = 0, spoiler = 0.1, nose = "curto", trim = Color3.fromRGB(255, 255, 255), especial = "skate" },
+	bicicleta = { wheel = 1.6, width = 0.35, lift = 0, spoiler = 0.1, nose = "curto", trim = Color3.fromRGB(255, 255, 255), especial = "bicicleta" },
 	vip = { wheel = 1.3, width = 1.5, lift = 0, spoiler = 1.5, nose = "curto", trim = Color3.fromRGB(255, 240, 150), flames = true, neonTrim = true, crown = true, gold = true },
 }
 
@@ -36,6 +38,105 @@ local function part(model, chassis, name, class, size, cf, color, material, pain
 	return p
 end
 
+-- skate e bicicleta: troca a carroceria do kart por peças próprias
+local function especial(model, chassis, st, cor, mat)
+	for _, o in model:GetChildren() do
+		if o ~= chassis and o.Name ~= "Banco" then o:Destroy() end
+	end
+	local function P(nome, size, cf, c, m, pinta, classe) return part(model, chassis, nome, classe, size, cf, c, m, pinta) end
+	local function roda(pos, dianteira)
+		local r, w = st.wheel, st.width
+		local o = part(model, chassis, "Roda", nil, Vector3.new(w, r * 2, r * 2), CFrame.new(pos), DARK, Enum.Material.Rubber)
+		o.Shape = Enum.PartType.Cylinder
+		o:FindFirstChildOfClass("WeldConstraint"):Destroy()
+		o:SetAttribute("Dianteira", dianteira)
+		o:SetAttribute("Raio", r)
+		local weld = Instance.new("Weld")
+		weld.Name, weld.Part0, weld.Part1, weld.C0, weld.Parent = "Eixo", chassis, o, CFrame.new(pos), o
+		for _, a in { 0, 90 } do
+			local raio = part(model, o, "Raio", nil, Vector3.new(w + 0.06, r * 1.7, 0.14), CFrame.Angles(math.rad(a), 0, 0), METAL, Enum.Material.Metal)
+			raio.CastShadow = false
+		end
+	end
+	local banco = model.Banco
+	banco.Transparency = 1
+	if st.especial == "skate" then
+		P("Prancha", Vector3.new(2.6, 0.3, 6.4), CFrame.new(0, 0.5, 0), cor, mat, true)
+		P("Lixa", Vector3.new(2.4, 0.06, 6.2), CFrame.new(0, 0.67, 0), DARK, Enum.Material.Sandstone)
+		P("Ponta", Vector3.new(2.6, 0.3, 1.6), CFrame.new(0, 0.8, -3.8) * CFrame.Angles(math.rad(24), 0, 0), cor, mat, true)
+		P("Cauda", Vector3.new(2.6, 0.3, 1.6), CFrame.new(0, 0.8, 3.8) * CFrame.Angles(math.rad(-24), 0, 0), cor, mat, true)
+		for _, z in { -2.2, 2.2 } do
+			P("Truck", Vector3.new(2, 0.25, 0.4), CFrame.new(0, 0.1, z), METAL, Enum.Material.Metal)
+			for _, x in { -1.1, 1.1 } do roda(Vector3.new(x, -0.15, z), z < 0) end
+		end
+		banco.CFrame = chassis.CFrame * CFrame.new(0, 1.75, 0) * CFrame.Angles(0, math.rad(-70), 0)
+	else
+		roda(Vector3.new(0, 1, -3), true)
+		roda(Vector3.new(0, 1, 3), false)
+		local function tubo(a, b, g, c)
+			P("Quadro", Vector3.new(g, g, (b - a).Magnitude), CFrame.lookAt((a + b) / 2, b), c or cor, mat, not c)
+		end
+		local pedal, selim, guidao = Vector3.new(0, 1, 0.2), Vector3.new(0, 3.1, 1.2), Vector3.new(0, 3.5, -1.9)
+		tubo(pedal, selim, 0.3) tubo(pedal, guidao, 0.3) tubo(selim - Vector3.yAxis * 0.5, guidao - Vector3.yAxis * 0.5, 0.3)
+		for _, x in { -0.3, 0.3 } do
+			tubo(Vector3.new(x, 1, 3), pedal, 0.18) tubo(Vector3.new(x, 1, 3), selim - Vector3.yAxis * 0.4, 0.18)
+			tubo(Vector3.new(x, 1, -3), guidao, 0.2, METAL)
+		end
+		P("Guidao", Vector3.new(2.8, 0.25, 0.25), CFrame.new(0, 3.9, -1.8), DARK)
+		tubo(guidao, Vector3.new(0, 3.9, -1.8), 0.25, METAL)
+		P("Selim", Vector3.new(0.9, 0.3, 1.5), CFrame.new(selim), DARK, Enum.Material.Fabric)
+		P("Pedais", Vector3.new(2, 0.2, 0.6), CFrame.new(pedal), METAL, Enum.Material.Metal)
+		banco.CFrame = chassis.CFrame * CFrame.new(0, 2.95, 1.1)
+	end
+end
+
+-- arma em cima do kart: cresce e muda de cor conforme evolui
+local FASES = { { 1, Color3.fromRGB(120, 125, 135) }, { 4, Color3.fromRGB(60, 140, 255) }, { 7, Color3.fromRGB(170, 70, 255) }, { 10, Color3.fromRGB(255, 200, 50) } }
+function KartBuilder.arma(model, def, nivel)
+	local chassis = model.PrimaryPart
+	local st = STYLES[model:GetAttribute("Estilo")] or STYLES.classico
+	local cor, e = FASES[1][2], 1 + 0.05 * (nivel - 1)
+	for _, f in FASES do if nivel >= f[1] then cor = f[2] end end
+	local base = st.especial and CFrame.new(0, 1, -4.6) or CFrame.new(0, 1.9 + st.lift, -3.2)
+	local function P(nome, size, cf, c, m, forma)
+		local p = part(model, chassis, nome, nil, size * e, base * CFrame.new(cf.Position * e) * cf.Rotation, c, m)
+		if forma then p.Shape = forma end
+		return p
+	end
+	local CIL, deitado = Enum.PartType.Cylinder, CFrame.Angles(0, math.rad(90), 0)
+	local metal, neon = Enum.Material.Metal, Enum.Material.Neon
+	P("ArmaBase", Vector3.new(1.6, 0.7, 1.6), CFrame.new(), cor, metal)
+	if def.id == "Serra" then
+		for _, x in { -1, 1 } do
+			P("ArmaLamina", Vector3.new(0.25, 3, 3), CFrame.new(x * 1.6, 0.1, -1), METAL, metal, CIL)
+			P("ArmaBrilho", Vector3.new(0.3, 1, 1), CFrame.new(x * 1.6, 0.1, -1), def.cor, neon, CIL)
+		end
+	elseif def.id == "Raio" then
+		P("ArmaTorre", Vector3.new(2.4, 0.6, 0.6), CFrame.new(0, 1.2, 0) * CFrame.Angles(0, 0, math.rad(90)), cor, metal, CIL)
+		P("ArmaBrilho", Vector3.new(1.5, 1.5, 1.5), CFrame.new(0, 2.7, 0), def.cor, neon, Enum.PartType.Ball)
+	else
+		local grossura = def.id == "Plasma" and 1.1 or def.id == "Foguetes" and 0.9 or 0.45
+		for _, x in def.id == "Plasma" and { 0 } or { -0.6, 0.6 } do
+			P("ArmaCano", Vector3.new(3, grossura, grossura), CFrame.new(x, 0.6, -1.2) * deitado, cor, metal, CIL)
+			P("ArmaBrilho", Vector3.new(0.3, grossura + 0.15, grossura + 0.15), CFrame.new(x, 0.6, -2.7) * deitado, def.cor, neon, CIL)
+		end
+	end
+end
+
+-- boneco que dirige os karts dos robôs
+function KartBuilder.piloto(model, cor)
+	local chassis = model.PrimaryPart
+	local lift = (STYLES[model:GetAttribute("Estilo")] or STYLES.classico).lift
+	local pele = Color3.fromRGB(170, 175, 190)
+	for _, d in {
+		{ "PilotoCorpo", Vector3.new(2, 2, 1), Vector3.new(0, 2.3, 1), cor }, { "PilotoCabeca", Vector3.new(1.3, 1.2, 1.3), Vector3.new(0, 4, 1), pele },
+		{ "PilotoCapacete", Vector3.new(1.5, 0.7, 1.5), Vector3.new(0, 4.5, 1), cor }, { "PilotoVisor", Vector3.new(1.1, 0.35, 0.1), Vector3.new(0, 4.05, 0.32), Color3.fromRGB(90, 255, 255), Enum.Material.Neon },
+		{ "PilotoBraco", Vector3.new(0.7, 0.7, 2), Vector3.new(-1.3, 2.6, 0), cor }, { "PilotoBraco", Vector3.new(0.7, 0.7, 2), Vector3.new(1.3, 2.6, 0), cor },
+	} do
+		part(model, chassis, d[1], nil, d[2], CFrame.new(d[3] + Vector3.new(0, lift, 0)), d[4], d[5])
+	end
+end
+
 function KartBuilder.build(def, paintColor: Color3?)
 	local st = STYLES[def.estilo or "classico"] or STYLES.classico
 	local body = paintColor or def.cor
@@ -44,13 +145,14 @@ function KartBuilder.build(def, paintColor: Color3?)
 
 	local model = Instance.new("Model")
 	model.Name = "Kart"
+	model:SetAttribute("Estilo", def.estilo or "classico")
 
 	-- física
 	local chassis = Instance.new("Part")
 	chassis.Name = "Chassis"
-	chassis.Size = Vector3.new(6, 1.2, 10)
+	chassis.Size = Vector3.new(6, 0.5, 10) -- flutua um pouco acima do chão (KartDirecao cuida da altura)
 	chassis.Transparency = 1
-	chassis.CustomPhysicalProperties = PhysicalProperties.new(0.7, 0.02, 0, 100, 1)
+	chassis.CustomPhysicalProperties = PhysicalProperties.new(2, 0.02, 0, 100, 1)
 	chassis.CFrame = CFrame.new(0, 1.6, 0)
 	chassis.Parent = model
 	model.PrimaryPart = chassis
@@ -216,19 +318,18 @@ function KartBuilder.build(def, paintColor: Color3?)
 	lv.Name = "Tracao"
 	lv.Attachment0 = att
 	lv.RelativeTo = Enum.ActuatorRelativeTo.World
-	lv.VelocityConstraintMode = Enum.VelocityConstraintMode.Plane
-	lv.PrimaryTangentAxis = Vector3.xAxis
-	lv.SecondaryTangentAxis = Vector3.zAxis
-	lv.MaxForce = 2e5
-	lv.PlaneVelocity = Vector2.zero
+	lv.VelocityConstraintMode = Enum.VelocityConstraintMode.Vector
+	lv.ForceLimitMode = Enum.ForceLimitMode.PerAxis
+	lv.MaxAxesForce = Vector3.new(2e5, 0, 2e5) -- o eixo Y só liga quando o kart está no chão
+	lv.VectorVelocity = Vector3.zero
 	lv.Parent = chassis
-	local av = Instance.new("AngularVelocity")
-	av.Name = "Direcao"
-	av.Attachment0 = att
-	av.RelativeTo = Enum.ActuatorRelativeTo.World
-	av.MaxTorque = 1e6
-	av.AngularVelocity = Vector3.zero
-	av.Parent = chassis
+	local ao = Instance.new("AlignOrientation")
+	ao.Name = "Direcao"
+	ao.Mode = Enum.OrientationAlignmentMode.OneAttachment
+	ao.Attachment0 = att
+	ao.MaxTorque = 1e7
+	ao.Responsiveness = 60
+	ao.Parent = chassis
 
 	-- fumaça / chamas no escapamento
 	local fx = Instance.new("Attachment")
@@ -258,6 +359,7 @@ function KartBuilder.build(def, paintColor: Color3?)
 		flame.Parent = a
 	end
 
+	if st.especial then especial(model, chassis, st, body, bodyMat) end
 	return model
 end
 
